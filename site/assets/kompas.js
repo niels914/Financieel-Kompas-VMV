@@ -177,7 +177,7 @@ function toonContextstrip() {
   }).join("");
   var terug = $("#contextstrip-terug");
   if (terug) {
-    terug.href = KOMPAS.basis + "instrumenten.html" + (ctx.zoek || "");
+    terug.href = KOMPAS.basis + "catalogus.html" + (ctx.zoek || "");
   }
   strip.hidden = false;
   markeerContextchips(ctx);
@@ -282,7 +282,7 @@ function startZoek() {
   if (!veld) { return; }
   var ga = function () {
     var t = veld.value.trim();
-    window.location.href = KOMPAS.basis + "instrumenten.html" +
+    window.location.href = KOMPAS.basis + "catalogus.html" +
       (t ? "?zoek=" + encodeURIComponent(t) : "");
   };
   veld.addEventListener("keydown", function (e) {
@@ -417,9 +417,9 @@ function toonSelectie() {
       eyebrow: "Mijn selectie",
       titel: "Je selectie is nog leeg",
       body: '<p class="small">Zet instrumenten in je selectie met de knop <strong>Zet in mijn selectie</strong> ' +
-        "op een instrumentpagina of in de bibliotheek. Je selectie blijft in deze browser bewaard, " +
+        "in de catalogus. Je selectie blijft in deze browser bewaard, " +
         "ook als je de site sluit.</p>" +
-        '<p class="small"><a href="' + KOMPAS.basis + 'instrumenten.html">Naar de instrumentenbibliotheek</a></p>'
+        '<p class="small"><a href="' + KOMPAS.basis + 'catalogus.html">Naar de catalogus</a></p>'
     });
     return;
   }
@@ -428,7 +428,7 @@ function toonSelectie() {
     eyebrow: "Mijn selectie",
     titel: lijst.length + (lijst.length === 1 ? " instrument" : " instrumenten"),
     body: '<ul class="linklist">' + lijst.map(function (c) {
-      return '<li><a class="linklist__btn" href="' + KOMPAS.basis + "instrument/" + encodeURIComponent(c) + '.html">' +
+      return '<li><a class="linklist__btn" href="' + KOMPAS.basis + "catalogus.html?i=" + encodeURIComponent(c) + '">' +
         esc(namen[c] || c) +
         '<span class="linklist__meta">' + esc(c) + "</span>" +
         '<span class="arrow">' + icon("i-arrow-right", 16, 1.8) + "</span></a></li>";

@@ -274,15 +274,6 @@ function c2ClusterBlad(c) {
   var momenten = tab("beslismoment").filter(function (b) {
     return (c2Betrokken[b.beslismoment_code] || {})[c.code];
   });
-  /* Instrumenten die voor rollen uit dit cluster hoog scoren. */
-  var score = {};
-  rollen.forEach(function (r) {
-    bij("instrument_rol", "rol_id", r.rol_code).forEach(function (ir) {
-      score[ir.instrument_id] = (score[ir.instrument_id] || 0) + (ir.relevantie === "hoog" ? 2 : 1);
-    });
-  });
-  var top = Object.keys(score).sort(function (a, b) { return score[b] - score[a]; }).slice(0, 6);
-
   return '<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">' +
     '<span class="c2-rol__dot" style="background:' + clusterKleur(c.code) + '" aria-hidden="true"></span>' +
     '<h3 style="font-size:1.02rem">' + esc(c.naam) + "</h3></div>" +
@@ -309,12 +300,11 @@ function c2ClusterBlad(c) {
         '<span class="arrow">' + icon("i-arrow-right", 16, 1.8) + "</span></button></li>";
     }).join("") + "</ul>" : '<p class="small muted" style="margin-bottom:14px">Dit cluster staat bij geen enkel beslismoment in het model.</p>') +
     '<span class="label">Instrumenten voor dit cluster</span>' +
-    (top.length ? '<ul class="linklist">' + top.map(function (code) {
-      return '<li><a class="linklist__btn" href="' + instrumentUrl(code) + '">' +
-        esc(naam("instrument", code)) +
-        '<span class="linklist__meta">' + esc(naam("instrumenttype", (rec("instrument", code) || {}).primaire_instrumenttype_id)) + "</span>" +
-        '<span class="arrow">' + icon("i-arrow-right", 16, 1.8) + "</span></a></li>";
-    }).join("") + "</ul>" : '<p class="small muted">Geen instrumenten gekoppeld.</p>');
+    '<p class="leeg">' + icon("i-info", 15) + "<span>De koppeling tussen rollen en de " +
+    "catalogus is nog niet gelegd. De catalogus draait op de longlist, en die kent geen " +
+    "rollen.</span></p>" +
+    '<a class="btn btn--block" style="margin-top:10px" href="' + KOMPAS.basis +
+    'catalogus.html">Naar de catalogus ' + icon("i-arrow-right", 15, 1.9) + "</a>";
 }
 
 function c2MomentBlad(b) {
@@ -326,7 +316,6 @@ function c2MomentBlad(b) {
   var producten = bij("beslismoment_beslisproduct", "beslismoment_id", code);
   var hps = bij("beslismoment_handelingsperspectief", "beslismoment_id", code);
   var knels = bij("beslismoment_knelpunt", "beslismoment_id", code);
-  var instrs = bij("instrument_beslismoment", "beslismoment_id", code);
   var overdrachten = bij("informatieoverdracht", "beslismoment_id", code);
 
   function rolRegel(br) {
@@ -396,13 +385,9 @@ function c2MomentBlad(b) {
       producten.map(function (p) {
         return '<span class="chip">' + esc(naam("beslisproduct", p.beslisproduct_id)) + "</span>";
       }).join("") + "</div>" : "") +
-    (instrs.length ? '<span class="label">Instrumenten hier</span><ul class="linklist">' +
-      instrs.map(function (x) {
-        return '<li><a class="linklist__btn" href="' + instrumentUrl(x.instrument_id) + '">' +
-          esc(naam("instrument", x.instrument_id)) +
-          '<span class="linklist__meta">' + esc(x.ondersteuningsfunctie || "ondersteunt") + "</span>" +
-          '<span class="arrow">' + icon("i-arrow-right", 16, 1.8) + "</span></a></li>";
-      }).join("") + "</ul>" : "");
+    '<span class="label">Instrumenten hier</span>' +
+    '<p class="leeg">' + icon("i-info", 15) + "<span>Nog niet gekoppeld aan de " +
+    "catalogus.</span></p>";
 }
 
 function renderC2() {

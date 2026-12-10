@@ -87,39 +87,3 @@ function vraagUrl(code) {
 function filterUrl(groep, code) {
   return KOMPAS.basis + "instrumenten.html?" + groep + "=" + encodeURIComponent(code);
 }
-
-/* ------------------------------------------------------------
-   Kenmerken per instrument
-
-   Dezelfde set als de generator bouwt, maar hier alleen over de
-   koppeltabellen die in KOMPAS_MODEL zitten. De adviseur scoort
-   hierop; de bibliotheek heeft zijn eigen, uitgebreidere index.
-   ------------------------------------------------------------ */
-var KOPPELING = [
-  ["rol", "instrument_rol", "rol_id"],
-  ["fase", "instrument_procesfase", "procesfase_id"],
-  ["moment", "instrument_beslismoment", "beslismoment_id"],
-  ["opgave", "instrument_opgave", "opgave_id"],
-  ["objecttype", "instrument_objecttype", "objecttype_id"],
-  ["eigenaar", "instrument_eigenaartype", "eigenaartype_id"]
-];
-
-var KENMERK = {};
-(function bouwKenmerken() {
-  tab("instrument").forEach(function (i) {
-    var kn = { type: i.primaire_instrumenttype_id ? [i.primaire_instrumenttype_id] : [] };
-    KOPPELING.forEach(function (k) { kn[k[0]] = []; });
-    KENMERK[i.instrument_code] = kn;
-  });
-  KOPPELING.forEach(function (k) {
-    tab(k[1]).forEach(function (r) {
-      var kn = KENMERK[r.instrument_id];
-      if (kn && r[k[2]] != null) { kn[k[0]].push(String(r[k[2]])); }
-    });
-  });
-}());
-
-/* De instrumenten die versie 1 toont. */
-function bBasis() {
-  return tab("instrument").filter(function (i) { return i.tonen_in_v1 !== "nee"; });
-}

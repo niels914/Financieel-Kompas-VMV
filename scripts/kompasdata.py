@@ -19,12 +19,14 @@ Gebruikt door scripts/bouw-site.py en scripts/ververs-datamodel.py.
 import json
 import os
 import re
+import sys
 
 UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 WORTEL = os.path.dirname(HIER)
 BRON = os.path.join(WORTEL, "data", "kompas_dummy_data.json")
+LONGLIST = os.path.join(WORTEL, "data", "longlist_instrumenten.json")
 
 # Beheervelden die geen enkel prototype gebruikt.
 BEHEER = {
@@ -121,6 +123,19 @@ GEEN_VERWIJZING = {"validation_status_id"}
 
 
 def lees_bron(pad=BRON):
+    with open(pad, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def lees_longlist(pad=LONGLIST):
+    """De catalogus van de site.
+
+    Het datamodel levert de processen; de instrumenten komen uit de longlist.
+    Die twee staan los van elkaar: er is geen koppeling tussen een
+    beslismoment en een instrument uit deze lijst.
+    """
+    if not os.path.exists(pad):
+        sys.exit("FOUT: %s ontbreekt; draai eerst scripts/lees-longlist.py" % pad)
     with open(pad, encoding="utf-8") as fh:
         return json.load(fh)
 

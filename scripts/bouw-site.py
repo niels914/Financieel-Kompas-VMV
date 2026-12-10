@@ -31,22 +31,30 @@ import kompasdata as K  # noqa: E402
 
 UIT = os.path.join(K.WORTEL, "site")
 ASSETS = os.path.join(UIT, "assets")
+HIER_FONTS = os.path.join(K.WORTEL, "scripts", "fonts")
 
 # Mappen die dit script zelf vult. --schoon leegt alleen deze.
-GEGENEREERD = ["instrument", "beslismoment", "vraag"]
+GEGENEREERD = ["beslismoment"]
 
+# De navigatie volgt de vier ingangen van de homepage.
 SITENAV = [
     ("", "index.html", "Home"),
-    ("instrumenten", "instrumenten.html", "Instrumenten"),
-    ("beslismomenten", "beslismomenten.html", "Beslismomenten"),
-    ("vragen", "vragen.html", "Financiële vragen"),
-    ("routeplanner", "routeplanner.html", "Routeplanner"),
-    ("adviseur", "adviseur.html", "Adviseur"),
+    ("processen", "processen.html", "Processen"),
+    ("catalogus", "catalogus.html", "Catalogus"),
+    ("wegwijzer", "wegwijzer.html", "Wegwijzer"),
+    ("chatbot", "chatbot.html", "AI-chatbot"),
     ("verantwoording", "verantwoording.html", "Verantwoording"),
 ]
 
 CONCEPTTEKST = ("Conceptprototype – bedoeld voor dialoog, niet voor besluitvorming. "
-                "Het datamodel is concept v0.1 en niet vastgesteld.")
+                "De instrumenten zijn nog niet geverifieerd.")
+
+# Deze zin hoort bij alles wat uit de longlist komt, en staat op meer dan
+# één plek: boven de catalogus, bij elk instrument en in de verantwoording.
+LONGLISTWAARSCHUWING = (
+    "Deze lijst is opgesteld op basis van vakkennis en is niet online gecontroleerd. "
+    "Elk instrument heeft de status 'te verifiëren': controleer naam, openstelling, "
+    "doelgroep en voorwaarden bij de bron voordat je er iets op baseert.")
 
 HERKOMSTTEKST = (
     "Instrumentnamen, omschrijvingen, bronnen en beheerders komen uit catalogus v0.1. "
@@ -81,9 +89,10 @@ def slug(code):
 
 
 class Bouwer:
-    def __init__(self, model, meta, domein=None, aantal_verwijzingen=0):
+    def __init__(self, model, meta, longlist, domein=None, aantal_verwijzingen=0):
         self.m = model
         self.meta = meta
+        self.longlist = longlist
         self.domein = domein or {}
         self.aantal_verwijzingen = aantal_verwijzingen
         with open(os.path.join(ASSETS, "sprite.html"), encoding="utf-8") as fh:
@@ -93,8 +102,8 @@ class Bouwer:
     # ----------------------------------------------------------------
     # Schil
     # ----------------------------------------------------------------
-    def schrijf(self, pad, inhoud):
-        vol = os.path.join(UIT, pad)
+    def schrijf(self, pad, inhoud, wortel=False):
+        vol = os.path.join(K.WORTEL if wortel else UIT, pad)
         os.makedirs(os.path.dirname(vol), exist_ok=True)
         with open(vol, "w", encoding="utf-8") as fh:
             fh.write(inhoud)
@@ -102,9 +111,9 @@ class Bouwer:
 
     def pagina(self, pad, titel, beschrijving, hoofd, nav="", kruimels=None,
                subnav=None, hero=None, contextstrip=False, scripts=None,
-               databloks=None, bodyattr=""):
+               databloks=None, bodyattr="", basis=None, wortel=False):
         diepte = pad.count("/")
-        b = "../" * diepte
+        b = basis if basis is not None else "../" * diepte
 
         navlinks = "".join(
             '<a class="sitenav__link" href="%s%s"%s>%s</a>'
@@ -113,11 +122,11 @@ class Bouwer:
 
         return self._schrijf_pagina(pad, titel, beschrijving, hoofd, b, navlinks,
                                     kruimels or [], subnav, hero, contextstrip,
-                                    scripts or [], databloks or [], bodyattr)
+                                    scripts or [], databloks or [], bodyattr, wortel)
 
     def _schrijf_pagina(self, pad, titel, beschrijving, hoofd, b, navlinks,
                         kruimels, subnav, hero, contextstrip, scripts, databloks,
-                        bodyattr=""):
+                        bodyattr="", wortel=False):
         kruimelhtml = ""
         if kruimels:
             delen = ['<a href="%sindex.html">%s Kompas</a>' % (b, icon("i-home", 13, 1.9))]
@@ -141,7 +150,7 @@ class Bouwer:
                 '<div class="contextstrip__inner">'
                 '<span class="contextstrip__label">Je zocht voor:</span>'
                 '<span class="chip-row" id="contextstrip-labels"></span>'
-                '<a class="contextstrip__terug" id="contextstrip-terug" href="%sinstrumenten.html">'
+                '<a class="contextstrip__terug" id="contextstrip-terug" href="%scatalogus.html">'
                 '%s Terug naar je selectie</a>'
                 "</div></div>" % (b, icon("i-arrow-left", 15, 1.9)))
 
@@ -185,70 +194,35 @@ class Bouwer:
             "datum": esc(self.meta["datum"]),
             "data": datahtml,
             "scripts": scripthtml,
-        })
+        }, wortel=wortel)
 
 
     # ----------------------------------------------------------------
     # Afgeleide gegevens, één keer berekend
     # ----------------------------------------------------------------
     def bereken(self):
+        """Afgeleide gegevens die meerdere pagina's nodig hebben."""
         self.fasen = self.m.fasen_op_rij()
 
-        # Kenmerksets per instrument: waarop het filtert en waarop het lijkt.
-        self.kenmerk = {}
-        for i in self.m.tab("instrument"):
-            c = i["instrument_code"]
-            kn = {
-                "type": [i["primaire_instrumenttype_id"]] if i.get("primaire_instrumenttype_id") else [],
-                "complexiteit": [i["complexiteitsniveau"]] if i.get("complexiteitsniveau") else [],
-                "doorlooptijd": [i["doorlooptijd_categorie"]] if i.get("doorlooptijd_categorie") else [],
-                "openstelling": [],
-            }
-            for naam, _, _ in KOPPELING:
-                kn[naam] = []
-            self.kenmerk[c] = kn
-        for naam, tabel, veld in KOPPELING:
-            for r in self.m.tab(tabel):
-                kn = self.kenmerk.get(r.get("instrument_id"))
-                if kn is not None and r.get(veld) is not None:
-                    kn[naam].append(str(r[veld]))
-        for r in self.m.tab("openstelling"):
-            kn = self.kenmerk.get(r.get("instrument_id"))
-            if kn is not None and r.get("openstelling_status"):
-                kn["openstelling"].append(r["openstelling_status"])
+        # De catalogus draait op de longlist, niet op het datamodel.
+        self.catalogus = self.longlist["instrumenten"]
+        self.aantal_instrumenten = len(self.catalogus)
 
-        # Vastgelegde relaties, beide kanten op.
-        self.relaties = {}
-        for r in self.m.tab("instrument_relatie"):
-            van, naar = r.get("van_instrument_id"), r.get("naar_instrument_id")
-            if not van or not naar:
-                continue
-            rtype = self.m.naam("instrument_relatietype", r.get("relatietype_id"))
-            for a, b in ((van, naar), (naar, van)):
-                self.relaties.setdefault(a, []).append(
-                    (b, rtype, r.get("relatiesterkte"), r.get("is_validated"),
-                     r.get("toelichting")))
+        # Keuzelijsten voor de filters, in de volgorde van het Overzicht-tabblad.
+        self.facetten = {}
+        for sleutel in ("categorie", "subcategorie", "bestuurslaag", "thema", "zekerheid"):
+            telling = {}
+            for i in self.catalogus:
+                w = i.get(sleutel)
+                if w:
+                    telling[w] = telling.get(w, 0) + 1
+            self.facetten[sleutel] = telling
 
-        self.aantal_instrumenten = len(self.m.tab("instrument"))
-        met_vw = {r.get("instrument_id") for r in self.m.tab("instrument_voorwaarde")}
-        self.zonder_voorwaarden = self.aantal_instrumenten - len(met_vw)
-        self.zonder_relatie = self.aantal_instrumenten - len(self.relaties)
-        self.aantal_relaties = len(self.m.tab("instrument_relatie"))
-
-        # Een meter die op elke pagina hetzelfde aanwijst, liegt over de
-        # data. Alleen tonen als de sterkte daadwerkelijk varieert.
-        sterktes = {r.get("effectsterkte") for r in self.m.tab("instrument_effect")}
-        self.sterkte_varieert = len({s for s in sterktes if s}) > 1
-
-        # Bron-URL per instrument, voor de knop in de hero.
-        self._bronurl = {}
-        for r in self.m.tab("instrument_bron"):
-            code = r.get("instrument_id")
-            if code in self._bronurl and r.get("is_primary") != "ja":
-                continue
-            url = self.url_van_bron(r.get("bron_id"))
-            if url:
-                self._bronurl[code] = url
+        # Welke subcategorie onder welke categorie hangt; de filterlijst toont
+        # ze genest, zoals in de bron.
+        self.subcategorie_van = {}
+        for i in self.catalogus:
+            self.subcategorie_van.setdefault(i["categorie"], set()).add(i["subcategorie"])
 
     # Bron-titels zijn een mengsel: soms een kale URL, soms een
     # literatuurverwijzing. Alleen het eerste maken we klikbaar.
@@ -261,9 +235,6 @@ class Bouwer:
         m = self.DOMEIN.match(t)
         return "https://" + m.group(1) if m else None
 
-    def bronurl(self, instrumentcode):
-        return self._bronurl.get(instrumentcode)
-
     def bronlink(self, titel):
         url = self.url_van_bron(titel)
         if not url:
@@ -274,32 +245,6 @@ class Bouwer:
     def clusterkleur(self, code):
         return CLUSTERKLEUR.get(code, "var(--vmv-grey-400)")
 
-    def verwant_berekend(self, code, n=5):
-        """Instrumenten die de meeste kenmerken delen.
-
-        Het model legt maar 17 relaties expliciet vast; zonder deze
-        aanvulling blijft het blok op 53 van de 77 pagina's leeg.
-        """
-        eigen = self.kenmerk[code]
-        al_vast = {r[0] for r in self.relaties.get(code, [])}
-        dims = [("opgave", "opgave", 3), ("rol", "rol", 2), ("fase", "fase", 3),
-                ("vraag", "financiële vraag", 2), ("type", "type", 1),
-                ("moment", "beslismoment", 3)]
-        scores = []
-        for ander, kn in self.kenmerk.items():
-            if ander == code or ander in al_vast:
-                continue
-            punten, labels = 0, []
-            for sleutel, label, gewicht in dims:
-                gedeeld = set(eigen[sleutel]) & set(kn[sleutel])
-                if gedeeld:
-                    punten += gewicht * len(gedeeld)
-                    labels.append(label)
-            if punten >= 5 and len(labels) >= 2:
-                scores.append((punten, ander, labels))
-        scores.sort(key=lambda x: (-x[0], x[1]))
-        return [(ander, labels) for _, ander, labels in scores[:n]]
-
 PAGINA = """<!doctype html>
 <html lang="nl">
 <head>
@@ -308,6 +253,7 @@ PAGINA = """<!doctype html>
 <title>%(titel)s · Financieel Vastgoedkompas</title>
 <meta name="description" content="%(beschrijving)s">
 <meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="%(b)sassets/kompas-fonts.css">
 <link rel="stylesheet" href="%(b)sassets/kompas.css">
 </head>
 <body%(bodyattr)s>
@@ -361,7 +307,7 @@ PAGINA = """<!doctype html>
     </div>
     <div class="sitefoot__links">
       <a href="%(b)sverantwoording.html">Verantwoording en herkomst</a>
-      <a href="%(b)sinstrumenten.html">Instrumenten</a>
+      <a href="%(b)scatalogus.html">Catalogus</a>
       <a href="%(b)sindex.html">Home</a>
     </div>
   </div>
@@ -440,15 +386,6 @@ STATUSKLEUR = {
     "gesloten": "critical", "onbekend": "",
 }
 
-# Richting uit het model -> pictogram en klasse.
-RICHTING = {
-    "verlaagt": ("i-arrow-down", "verlaagt"),
-    "verhoogt": ("i-arrow-up", "verhoogt"),
-    "vergroot": ("i-arrow-up", "vergroot"),
-    "verschuift": ("i-swap", "verschuift"),
-    "neutraal": ("i-minus", "neutraal"),
-}
-
 MAANDEN = ["januari", "februari", "maart", "april", "mei", "juni", "juli",
            "augustus", "september", "oktober", "november", "december"]
 
@@ -461,868 +398,124 @@ def datum_nl(iso):
     return "%d %s %s" % (int(m.group(3)), MAANDEN[int(m.group(2)) - 1], m.group(1))
 
 
-class Instrumentpagina:
-    """Alles wat één instrumentpagina nodig heeft, bij elkaar."""
-
-    SUBNAV = [
-        ("past", "Past dit bij mij"),
-        ("effect", "Effect"),
-        ("voorwaarden", "Voorwaarden"),
-        ("gebruik", "Gebruik"),
-        ("proces", "Proces"),
-        ("rollen", "Rollen"),
-        ("vragen", "Vragen"),
-        ("verwant", "Verwant"),
-        ("herkomst", "Herkomst"),
-    ]
-
-    def __init__(self, bouwer, code):
-        self.b = bouwer
-        self.m = bouwer.m
-        self.code = code
-        self.i = self.m.rec("instrument", code)
-        self.kn = bouwer.kenmerk[code]
-
-    # -- kleine bouwstenen ------------------------------------------
-    def leeg(self, tekst):
-        return '<p class="leeg">%s<span>%s</span></p>' % (icon("i-info", 15), esc(tekst))
-
-    def mchip(self, label, href, groep=None, code=None, primair=False,
-              relevantie=None, titel=None):
-        klassen = "mchip" + (" mchip--primair" if primair else "")
-        ctx = ' data-ctx="%s:%s"' % (esc(groep), esc(code)) if groep and code else ""
-        stip = ""
-        if relevantie:
-            stip = ('<span class="mchip__stip mchip__stip--%s" aria-hidden="true"></span>'
-                    % esc(relevantie))
-        extra = ' title="%s"' % esc(titel) if titel else ""
-        return ('<a class="%s" href="%s"%s%s>%s%s</a>'
-                % (klassen, esc(href), ctx, extra, stip, esc(label)))
-
-    def rij(self, label, sub, waarden):
-        return ('<div class="matchrij"><div class="matchrij__label">%s<span>%s</span></div>'
-                '<div class="matchrij__waarden">%s</div></div>'
-                % (esc(label), esc(sub), waarden or
-                   '<span class="muted small">niet vastgelegd</span>'))
-
-    def filterlink(self, groep, code):
-        return "../instrumenten.html?%s=%s" % (groep, code)
-
-    # -- blok 1: past dit bij jouw situatie -------------------------
-    def blok_past(self):
-        rijen = []
-
-        # Opgave
-        bronnen = self.m.bij("instrument_opgave", "instrument_id", self.code)
-        chips = "".join(self.mchip(self.m.naam("opgave", r["opgave_id"]),
-                                   self.filterlink("opgave", r["opgave_id"]),
-                                   "opgave", r["opgave_id"],
-                                   primair=r.get("relevantie") == "hoog",
-                                   relevantie=r.get("relevantie"),
-                                   titel="relevantie: %s" % r.get("relevantie", "onbekend"))
-                        for r in bronnen)
-        rijen.append(self.rij("Opgave", "waar je aan werkt", chips))
-
-        # Rol
-        rollen = self.m.bij("instrument_rol", "instrument_id", self.code)
-        chips = "".join(self.mchip(self.m.naam("rol", r["rol_id"]),
-                                   self.filterlink("rol", r["rol_id"]),
-                                   "rol", r["rol_id"],
-                                   primair=r.get("is_primary") == "ja",
-                                   relevantie=r.get("relevantie"),
-                                   titel="%s · relevantie: %s"
-                                         % (r.get("rol_bij_gebruik", "betrokken"),
-                                            r.get("relevantie", "onbekend")))
-                        for r in rollen)
-        rijen.append(self.rij("Rol", "wie je bent", chips))
-
-        # Procesfase
-        fasen = self.m.bij("instrument_procesfase", "instrument_id", self.code)
-        chips = "".join(self.mchip("%s · %s" % (r["procesfase_id"],
-                                                self.m.naam("procesfase", r["procesfase_id"])),
-                                   self.filterlink("fase", r["procesfase_id"]),
-                                   "fase", r["procesfase_id"],
-                                   primair=r.get("is_primary") == "ja",
-                                   relevantie=r.get("relevantie"))
-                        for r in fasen)
-        rijen.append(self.rij("Procesfase", "waar je nu staat", chips))
-
-        # Beslismoment
-        momenten = self.m.bij("instrument_beslismoment", "instrument_id", self.code)
-        chips = "".join(self.mchip(self.m.naam("beslismoment", r["beslismoment_id"]),
-                                   "../beslismoment/%s.html" % slug(r["beslismoment_id"]),
-                                   "moment", r["beslismoment_id"],
-                                   primair=r.get("is_primary") == "ja",
-                                   relevantie=r.get("relevantie"),
-                                   titel="ondersteunt bij: %s"
-                                         % r.get("ondersteuningsfunctie", "onbekend"))
-                        for r in momenten)
-        rijen.append(self.rij("Beslismoment", "welk besluit voorligt", chips))
-
-        # Objecttype en eigenaartype
-        obj = self.m.bij("instrument_objecttype", "instrument_id", self.code)
-        chips = "".join(self.mchip(self.m.naam("objecttype", r["objecttype_id"]),
-                                   self.filterlink("objecttype", r["objecttype_id"]),
-                                   "objecttype", r["objecttype_id"],
-                                   primair=r.get("is_primary") == "ja")
-                        for r in obj)
-        rijen.append(self.rij("Vastgoed", "om welk type gebouw het gaat", chips))
-
-        eig = self.m.bij("instrument_eigenaartype", "instrument_id", self.code)
-        chips = "".join(self.mchip(self.m.naam("eigenaartype", r["eigenaartype_id"]),
-                                   self.filterlink("eigenaar", r["eigenaartype_id"]),
-                                   "eigenaar", r["eigenaartype_id"],
-                                   primair=r.get("is_primary") == "ja")
-                        for r in eig)
-        rijen.append(self.rij("Eigenaar", "wie het vastgoed bezit", chips))
-
-        # Werkingsgebied en financiële route
-        geb = self.m.bij("instrument_werkingsgebied", "instrument_id", self.code)
-        chips = "".join(self.mchip(r["werkingsgebied_id"],
-                                   self.filterlink("gebied", r["werkingsgebied_id"]),
-                                   "gebied", r["werkingsgebied_id"],
-                                   primair=r.get("is_primary") == "ja")
-                        for r in geb)
-        rijen.append(self.rij("Werkingsgebied", "waar het geldt", chips))
-
-        return ('<section class="blok" id="past" aria-labelledby="past-kop">'
-                '<div class="blok__kop"><h2 id="past-kop">Past dit bij jouw situatie?</h2></div>'
-                '<p class="blok__uitleg">De kenmerken waarop dit instrument in het model is '
-                'vastgelegd. Een omlijnde kenmerk is van toepassing, een gevulde is primair. '
-                'Klik door om alle instrumenten met dat kenmerk te zien.</p>'
-                '<p class="blok__uitleg" id="contextnoot" hidden></p>'
-                '<div class="card"><div class="card__body">%s</div></div>'
-                "</section>" % "".join(rijen))
-
-    # -- blok 2: effect op de businesscase --------------------------
-    def blok_effect(self):
-        effecten = self.m.bij("instrument_effect", "instrument_id", self.code)
-        if not effecten:
-            inhoud = self.leeg("Het effect van dit instrument is nog niet in het model vastgelegd.")
-        else:
-            per_cat = {}
-            for e in effecten:
-                ty = self.m.rec("effecttype", e.get("effecttype_id")) or {}
-                per_cat.setdefault(ty.get("effectcategorie", "overig"), []).append((e, ty))
-            delen = []
-            for cat in sorted(per_cat):
-                delen.append('<p class="effect__categorie">%s</p>' % esc(cat))
-                for e, ty in per_cat[cat]:
-                    ico, kl = RICHTING.get(e.get("effectrichting"), ("i-minus", "neutraal"))
-                    sterkte = ""
-                    if self.b.sterkte_varieert:
-                        vol = {"laag": 1, "middel": 2, "sterk": 3}.get(e.get("effectsterkte"), 0)
-                        sterkte = ('<div class="effect__sterkte">'
-                                   + "".join('<span class="effect__pip%s"></span>'
-                                             % (" is-vol" if n < vol else "") for n in range(3))
-                                   + '<span class="effect__sterktelabel">%s</span></div>'
-                                   % esc(e.get("effectsterkte", "")))
-                    toel = []
-                    if e.get("effect_toelichting"):
-                        toel.append(e["effect_toelichting"])
-                    if not self.b.sterkte_varieert and e.get("effectsterkte"):
-                        toel.append("sterkte: %s" % e["effectsterkte"])
-                    # "verlaagt" + "verlaagt initiële investering" stottert; de naam
-                    # van het effecttype bevat de richting meestal al.
-                    richting = e.get("effectrichting", "")
-                    typenaam = ty.get("naam", "")
-                    voorvoegsel = "" if typenaam.lower().startswith(richting.lower()) \
-                        else (richting + " ")
-                    delen.append(
-                        '<div class="effect effect--%s">'
-                        '<span class="effect__richting" title="%s">%s</span>'
-                        '<div><div class="effect__naam">%s%s</div>%s</div>%s</div>'
-                        % (kl, esc(richting), icon(ico, 16, 2),
-                           esc(voorvoegsel), esc(typenaam),
-                           '<div class="effect__toelichting">%s</div>' % esc(" · ".join(toel))
-                           if toel else "",
-                           sterkte))
-            inhoud = "".join(delen)
-
-        routes = self.m.bij("instrument_financiele_route", "instrument_id", self.code)
-        routehtml = ""
-        if routes:
-            regels = []
-            for r in routes:
-                ro = self.m.rec("financiele_route", r["financiele_route_id"]) or {}
-                regels.append('<a class="mchip%s" href="%s">%s</a>'
-                              % (" mchip--primair" if r.get("is_primary") == "ja" else "",
-                                 esc(self.filterlink("route", r["financiele_route_id"])),
-                                 esc(ro.get("naam", r["financiele_route_id"]))))
-            routehtml = ('<hr class="divider"><span class="label">Oplossingsrichting</span>'
-                         '<div class="matchrij__waarden">%s</div>'
-                         '<p class="tiny muted" style="margin-top:8px">De financiële route '
-                         'plaatst dit instrument in een oplossingsrichting: waar in de '
-                         'bekostiging het zijn werk doet.</p>' % "".join(regels))
-
-        return ('<section class="blok" id="effect" aria-labelledby="effect-kop">'
-                '<div class="blok__kop"><h2 id="effect-kop">Wat doet het met je businesscase?</h2></div>'
-                '<p class="blok__uitleg">Niet wat het instrument ís, maar wat het met je '
-                'cijfers doet: verlaagt het de investering, verschuift het lasten, of geeft '
-                'het alleen inzicht?</p>'
-                '<div class="card"><div class="card__body">%s%s</div></div>'
-                "</section>" % (inhoud, routehtml))
-
-    # -- blok 3: voorwaarden en uitsluitingen -----------------------
-    def blok_voorwaarden(self):
-        vw = self.m.bij("instrument_voorwaarde", "instrument_id", self.code)
-        hard = [v for v in vw if v.get("is_harde_voorwaarde") == "ja" and v.get("is_uitsluiting") != "ja"]
-        zacht = [v for v in vw if v.get("is_harde_voorwaarde") != "ja" and v.get("is_uitsluiting") != "ja"]
-        uit = [v for v in vw if v.get("is_uitsluiting") == "ja"]
-
-        def regel(v, soort):
-            ico = {"hard": "i-lock", "zacht": "i-check", "uitsluiting": "i-alert"}[soort]
-            return ('<div class="vw__regel vw__regel--%s">'
-                    '<span class="vw__teken">%s</span>'
-                    '<div><span class="vw__type">%s</span> '
-                    '<span class="muted">%s</span> <span class="vw__waarde">%s</span></div></div>'
-                    % (soort, icon(ico, 15, 1.9),
-                       esc(self.m.naam("voorwaardetype", v.get("voorwaardetype_id"))),
-                       esc(v.get("operator", "")),
-                       esc(v["waarde_tekst"]) if v.get("waarde_tekst")
-                       else '<span class="muted">— waarde nog niet vastgelegd</span>'))
-
-        delen = []
-        if hard:
-            delen.append('<span class="label">Harde voorwaarden – hier valt niet aan te '
-                         'ontkomen</span><div class="vw">%s</div>'
-                         % "".join(regel(v, "hard") for v in hard))
-        if zacht:
-            delen.append('<span class="label" style="margin-top:14px">Overige voorwaarden'
-                         '</span><div class="vw">%s</div>'
-                         % "".join(regel(v, "zacht") for v in zacht))
-        if uit:
-            delen.append('<span class="label" style="margin-top:14px">Let op: hier geldt het '
-                         'níet</span><div class="vw">%s</div>'
-                         % "".join(regel(v, "uitsluiting") for v in uit))
-        if not delen:
-            delen.append(self.leeg(
-                "Voor dit instrument zijn nog geen voorwaarden in het model vastgelegd. "
-                "Dat geldt in v0.1 voor %d van de %d instrumenten; de bron is voorlopig "
-                "de plek om de actuele voorwaarden te lezen."
-                % (self.b.zonder_voorwaarden, self.b.aantal_instrumenten)))
-
-        return ('<section class="blok" id="voorwaarden" aria-labelledby="vw-kop">'
-                '<div class="blok__kop"><h2 id="vw-kop">Voorwaarden en uitsluitingen</h2></div>'
-                '<div class="card"><div class="card__body">%s</div></div>'
-                "</section>" % "".join(delen))
-
-    # -- blok 4: zo gebruik je het ----------------------------------
-    def blok_gebruik(self):
-        i = self.i
-        stappen = [
-            ("Waarvoor", i.get("doel")),
-            ("Wat je aanlevert", i.get("benodigde_input")),
-            ("Wat het oplevert", i.get("beoogde_output")),
-        ]
-        if not any(w for _, w in stappen):
-            kern = self.leeg("Het gebruik van dit instrument is nog niet uitgewerkt in het model.")
-        else:
-            cellen = []
-            for n, (label, waarde) in enumerate(stappen):
-                if n:
-                    cellen.append('<div class="flow__pijl">%s</div>' % icon("i-arrow-right", 18, 2))
-                cellen.append('<div class="flow__stap"><span class="label">%s</span><p>%s</p></div>'
-                              % (esc(label), esc(waarde or "niet vastgelegd")))
-            kern = '<div class="flow">%s</div>' % "".join(cellen)
-
-        noot = ('<p class="bron-noot" style="margin-top:14px">%s<span>%s</span></p>'
-                % (icon("i-bulb", 15), esc(i["gebruikstoelichting"]))
-                if i.get("gebruikstoelichting") else "")
-
-        dv = self.m.naam("digitale_vorm", i.get("digitale_vorm_id")) if i.get("digitale_vorm_id") else None
-        feiten = [
-            ("Complexiteit", i.get("complexiteitsniveau")),
-            ("Doorlooptijd", i.get("doorlooptijd_categorie")),
-            ("Digitale vorm", dv),
-            ("Zelfstandig te gebruiken", i.get("zelfstandig_bruikbaar")),
-        ]
-        feitenhtml = ('<hr class="divider"><dl class="deflist">%s</dl>'
-                      % "".join('<div><dt>%s</dt><dd>%s</dd></div>' % (esc(k), esc(v))
-                                for k, v in feiten if v))
-
-        return ('<section class="blok" id="gebruik" aria-labelledby="gebruik-kop">'
-                '<div class="blok__kop"><h2 id="gebruik-kop">Zo gebruik je het</h2></div>'
-                '<div class="card"><div class="card__body">%s%s%s</div></div>'
-                "</section>" % (kern, noot, feitenhtml))
-
-    # -- blok 5: waar in het proces ---------------------------------
-    def blok_proces(self):
-        eigen = {r["procesfase_id"]: r for r in
-                 self.m.bij("instrument_procesfase", "instrument_id", self.code)}
-        cellen = []
-        for f in self.b.fasen:
-            code = f["fase_code"]
-            r = eigen.get(code)
-            klassen = "fasestrip__cel"
-            if r:
-                klassen += " is-actief"
-                if r.get("is_primary") == "ja":
-                    klassen += " is-primair"
-            cellen.append(
-                '<a class="%s" href="%s" title="%s">'
-                '<span class="fasestrip__code">%s</span>'
-                '<span class="fasestrip__naam">%s</span></a>'
-                % (klassen, esc(self.filterlink("fase", code)),
-                   esc("%s · %s — %s" % (code, f.get("naam", ""),
-                                         "dit instrument hoort hier" if r
-                                         else "geen rol voor dit instrument")),
-                   esc(code), esc(f.get("naam", ""))))
-
-        legenda = ('<div class="fasestrip__legenda">'
-                   '<span>Gekleurd: hier speelt dit instrument een rol.</span>'
-                   '<span>Paarse rand: de primaire fase.</span>'
-                   '<span>P1–P5 is portefeuille, O1–O7 is één object.</span></div>')
-
-        momenten = self.m.bij("instrument_beslismoment", "instrument_id", self.code)
-        if momenten:
-            items = []
-            for r in momenten:
-                bm = self.m.rec("beslismoment", r["beslismoment_id"]) or {}
-                meta = " · ".join(x for x in [
-                    r.get("ondersteuningsfunctie"),
-                    ("te gebruiken %s het besluit" % r["gebruik_voor_of_na_besluit"])
-                    if r.get("gebruik_voor_of_na_besluit") else None,
-                    bm.get("formaliteitsniveau"),
-                ] if x)
-                items.append(
-                    '<li><a class="linklist__btn" href="../beslismoment/%s.html">%s'
-                    '<span class="linklist__meta">%s</span>'
-                    '<span class="arrow">%s</span></a></li>'
-                    % (slug(r["beslismoment_id"]), esc(bm.get("naam", r["beslismoment_id"])),
-                       esc(meta), icon("i-arrow-right", 16, 1.8)))
-            momenthtml = ('<hr class="divider"><span class="label">Bij welk besluit het op '
-                          'tafel komt</span><ul class="linklist">%s</ul>' % "".join(items))
-        else:
-            momenthtml = ('<hr class="divider">'
-                          + self.leeg("Er is nog geen beslismoment aan dit instrument gekoppeld."))
-
-        return ('<section class="blok" id="proces" aria-labelledby="proces-kop">'
-                '<div class="blok__kop"><h2 id="proces-kop">Waar in het proces</h2></div>'
-                '<p class="blok__uitleg">De twaalf fasen van het model staan er altijd alle '
-                'twaalf. Dat één cel oplicht is het punt: dit instrument hoort op één plek '
-                'in de cyclus, niet overal.</p>'
-                '<div class="card"><div class="card__body">'
-                '<div class="fasestrip">%s</div>%s%s</div></div>'
-                "</section>" % ("".join(cellen), legenda, momenthtml))
-
-    # -- blok 6: wie gebruikt het en hoe ----------------------------
-    def blok_rollen(self):
-        rollen = self.m.bij("instrument_rol", "instrument_id", self.code)
-        if not rollen:
-            inhoud = self.leeg("Er zijn nog geen rollen aan dit instrument gekoppeld.")
-        else:
-            per_cluster = {}
-            for r in rollen:
-                rol = self.m.rec("rol", r["rol_id"]) or {}
-                per_cluster.setdefault(rol.get("rolcluster_id", "RC-00"), []).append((r, rol))
-            delen = []
-            for cl in sorted(per_cluster, key=lambda c: (self.m.rec("rolcluster", c) or {}).get("sort_order", 99)):
-                clusternaam = self.m.naam("rolcluster", cl)
-                delen.append('<div class="rolgroep"><p class="rolgroep__kop">'
-                             '<span class="rolgroep__spoor" style="background:%s"></span>%s</p>'
-                             % (esc(self.b.clusterkleur(cl)), esc(clusternaam)))
-                for r, rol in per_cluster[cl]:
-                    sub = " · ".join(x for x in [
-                        r.get("rol_bij_gebruik"),
-                        rol.get("informatie_detailniveau") and
-                        ("informatie op %s niveau" % rol["informatie_detailniveau"]),
-                        "primaire gebruiker in v1" if rol.get("primaire_gebruiker_v1") == "ja" else None,
-                        "externe partij" if rol.get("externe_rol") == "ja" else None,
-                    ] if x)
-                    delen.append(
-                        '<a class="rolkaart" href="%s" data-ctx="rol:%s">'
-                        '<span><span class="rolkaart__naam">%s</span>'
-                        '<span class="rolkaart__sub">%s</span></span>'
-                        '<span class="arrow" style="color:var(--vmv-grey-400)">%s</span></a>'
-                        % (esc(self.filterlink("rol", r["rol_id"])), esc(r["rol_id"]),
-                           esc(rol.get("naam", r["rol_id"])), esc(sub),
-                           icon("i-arrow-right", 16, 1.8)))
-                delen.append("</div>")
-            inhoud = "".join(delen)
-
-        return ('<section class="blok" id="rollen" aria-labelledby="rollen-kop">'
-                '<div class="blok__kop"><h2 id="rollen-kop">Wie gebruikt het, en hoe</h2></div>'
-                '<p class="blok__uitleg">Hierboven stond óf je rol past. Hier staat wat je '
-                'rol dan is: gebruiker, adviseur of beslisser — en op welk detailniveau je '
-                'de informatie nodig hebt.</p>'
-                '<div class="card"><div class="card__body">%s</div></div>'
-                "</section>" % inhoud)
-
-    # -- blok 7: financiële vragen ----------------------------------
-    def blok_vragen(self):
-        vragen = self.m.bij("instrument_financiele_vraag", "instrument_id", self.code)
-        if not vragen:
-            inhoud = self.leeg("Er is nog geen financiële vraag aan dit instrument gekoppeld.")
-        else:
-            per_thema = {}
-            for r in vragen:
-                v = self.m.rec("financiele_vraag", r["financiele_vraag_id"]) or {}
-                per_thema.setdefault(v.get("financieel_thema_id", "TH-00"), []).append((r, v))
-            delen = []
-            for th in sorted(per_thema, key=lambda t: (self.m.rec("financieel_thema", t) or {}).get("sort_order", 99)):
-                delen.append('<p class="effect__categorie">%s</p>' % esc(self.m.naam("financieel_thema", th)))
-                items = []
-                for r, v in per_thema[th]:
-                    items.append(
-                        '<li><a class="linklist__btn" href="../vraag/%s.html">%s'
-                        '<span class="linklist__meta">%s</span>'
-                        '<span class="arrow">%s</span></a></li>'
-                        % (slug(r["financiele_vraag_id"]),
-                           esc(v.get("vraagtekst", r["financiele_vraag_id"])),
-                           esc(" · ".join(x for x in [r.get("antwoordniveau"),
-                                                      r.get("relevantie") and
-                                                      "relevantie %s" % r["relevantie"]] if x)),
-                           icon("i-arrow-right", 16, 1.8)))
-                delen.append('<ul class="linklist">%s</ul>' % "".join(items))
-            inhoud = "".join(delen)
-
-        return ('<section class="blok" id="vragen" aria-labelledby="vragen-kop">'
-                '<div class="blok__kop"><h2 id="vragen-kop">Welke financiële vragen het '
-                'beantwoordt</h2></div>'
-                '<p class="blok__uitleg">En hoe diep: indicatief inzicht is genoeg om een '
-                'richting te kiezen, een specialistische onderbouwing heb je nodig voor een '
-                'investeringsbesluit.</p>'
-                '<div class="card"><div class="card__body">%s</div></div>'
-                "</section>" % inhoud)
-
-    # -- blok 8: verwante instrumenten ------------------------------
-    def blok_verwant(self):
-        delen = []
-        vast = self.b.relaties.get(self.code, [])
-        if vast:
-            items = []
-            for ander, rtype, sterkte, gevalideerd, toel in vast:
-                meta = " · ".join(x for x in [
-                    rtype, sterkte and "verband %s" % sterkte,
-                    "nog niet gevalideerd" if gevalideerd != "ja" else None] if x)
-                items.append(
-                    '<li><a class="linklist__btn" href="%s.html">%s'
-                    '<span class="linklist__meta">%s</span>'
-                    '<span class="arrow">%s</span></a></li>'
-                    % (slug(ander), esc(self.m.naam("instrument", ander)), esc(meta),
-                       icon("i-arrow-right", 16, 1.8)))
-            delen.append('<span class="label">Vastgelegd in het model</span>'
-                         '<ul class="linklist">%s</ul>' % "".join(items))
-        else:
-            delen.append(self.leeg(
-                "Voor dit instrument is nog geen relatie met een ander instrument vastgelegd. "
-                "Dat geldt in v0.1 voor %d van de %d instrumenten."
-                % (self.b.zonder_relatie, self.b.aantal_instrumenten)))
-
-        berekend = self.b.verwant_berekend(self.code)
-        if berekend:
-            items = []
-            for ander, overeenkomsten in berekend:
-                items.append(
-                    '<li><a class="linklist__btn" href="%s.html">%s'
-                    '<span class="linklist__meta">deelt %s</span>'
-                    '<span class="arrow">%s</span></a></li>'
-                    % (slug(ander), esc(self.m.naam("instrument", ander)),
-                       esc(" en ".join(overeenkomsten)), icon("i-arrow-right", 16, 1.8)))
-            delen.append('<hr class="divider">'
-                         '<span class="label">Vaak in hetzelfde gesprek — berekend, niet '
-                         'vastgelegd</span><ul class="linklist">%s</ul>'
-                         '<p class="tiny muted" style="margin-top:8px">Deze lijst is '
-                         'afgeleid uit gedeelde kenmerken, niet uit een inhoudelijk oordeel. '
-                         'Het model legt er nog maar %d expliciet vast.</p>'
-                         % ("".join(items), self.b.aantal_relaties))
-
-        return ('<section class="blok" id="verwant" aria-labelledby="verwant-kop">'
-                '<div class="blok__kop"><h2 id="verwant-kop">Verwante instrumenten</h2></div>'
-                '<div class="card"><div class="card__body">%s</div></div>'
-                "</section>" % "".join(delen))
-
-    # -- blok 9: herkomst en actualiteit ----------------------------
-    def blok_herkomst(self):
-        i = self.i
-        bronnen = self.m.bij("instrument_bron", "instrument_id", self.code)
-        beheer = self.m.bij("instrument_organisatie", "instrument_id", self.code)
-
-        bronhtml = ""
-        if bronnen:
-            regels = []
-            for b in bronnen:
-                br = self.m.rec("bron", b["bron_id"]) or {}
-                meta = " · ".join(x for x in [
-                    self.m.naam("brontype", br.get("brontype_id")) if br.get("brontype_id") else None,
-                    br.get("bronstatus"),
-                    "juridisch bindend" if br.get("juridisch_bindend") == "ja" else None,
-                    "geraadpleegd %s" % datum_nl(br["geraadpleegd_op"]) if br.get("geraadpleegd_op") else None,
-                ] if x)
-                regels.append('<div><dt>%s</dt><dd class="printbron">%s<br>'
-                              '<span class="tiny muted">%s</span></dd></div>'
-                              % ("Bron" if b.get("is_primary") == "ja" else "Ook",
-                                 self.b.bronlink(b["bron_id"]), esc(meta)))
-            bronhtml = '<dl class="deflist">%s</dl>' % "".join(regels)
-        else:
-            bronhtml = self.leeg("Er is geen bron vastgelegd.")
-
-        feiten = []
-        if beheer:
-            feiten.append(("Beheer", ", ".join(
-                "%s (%s)" % (b["organisatie_id"], b.get("relatierol", "betrokken")) for b in beheer)))
-        if i.get("inhoudelijke_status_id"):
-            feiten.append(("Inhoudelijke status", self.m.naam("inhoudelijke_status", i["inhoudelijke_status_id"])))
-        if i.get("publicatiestatus_id"):
-            feiten.append(("Publicatiestatus", self.m.naam("publicatiestatus", i["publicatiestatus_id"])))
-        if i.get("relevantie_v1"):
-            feiten.append(("Relevantie voor v1", i["relevantie_v1"]))
-        os_rec = self.m.bij("openstelling", "instrument_id", self.code)
-        if os_rec and os_rec[0].get("laatst_gecontroleerd_op"):
-            feiten.append(("Laatst gecontroleerd", datum_nl(os_rec[0]["laatst_gecontroleerd_op"])))
-        feitenhtml = ('<hr class="divider"><dl class="deflist">%s</dl>'
-                      % "".join('<div><dt>%s</dt><dd>%s</dd></div>' % (esc(k), esc(v))
-                                for k, v in feiten)) if feiten else ""
-
-        return ('<section class="blok" id="herkomst" aria-labelledby="herkomst-kop">'
-                '<div class="blok__kop"><h2 id="herkomst-kop">Herkomst en actualiteit</h2></div>'
-                '<div class="card"><div class="card__body">%s%s'
-                '<div class="bron-noot" style="margin-top:16px">%s<span>%s</span></div>'
-                "</div></div></section>"
-                % (bronhtml, feitenhtml, icon("i-info", 15), esc(HERKOMSTTEKST)))
-
-    # -- blok 10: feedback ------------------------------------------
-    def blok_feedback(self):
-        return ('<section class="blok" aria-labelledby="fb-kop">'
-                '<div class="feedback">'
-                '<p class="feedback__vraag" id="fb-kop">Klopt deze pagina nog, en vond je '
-                'wat je zocht?</p>'
-                '<div class="feedback__keuzes" id="feedback-keuzes">'
-                '<button type="button" class="btn btn--small" data-feedback="gevonden">%s Ja, dit zocht ik</button>'
-                '<button type="button" class="btn btn--small" data-feedback="deels">Deels</button>'
-                '<button type="button" class="btn btn--small" data-feedback="verouderd">%s Informatie is verouderd</button>'
-                '<button type="button" class="btn btn--small" data-feedback="onvindbaar">Ik zocht iets anders</button>'
-                "</div>"
-                '<p class="small muted" style="margin-top:12px" id="feedback-dank" hidden></p>'
-                '<p class="tiny muted" style="margin-top:10px">In dit prototype blijft je '
-                'antwoord in je eigen browser. Het datamodel heeft er een tabel voor '
-                '(gebruikersfeedback, met bruikbaarheidsscore en of je vond wat je zocht); '
-                'een echte site stuurt het daarheen.</p>'
-                "</div></section>"
-                % (icon("i-check", 15, 2.2), icon("i-alert", 15, 1.9)))
-
-    # -- hero -------------------------------------------------------
-    def status_chip(self):
-        os_rec = self.m.bij("openstelling", "instrument_id", self.code)
-        if not os_rec:
-            return "", None
-        o = os_rec[0]
-        st = o.get("openstelling_status", "onbekend")
-        tekst = st
-        if st in ("open", "verwacht") and o.get("einddatum"):
-            tekst = "%s t/m %s" % (st, datum_nl(o["einddatum"]))
-        elif st == "gesloten" and o.get("einddatum"):
-            tekst = "gesloten sinds %s" % datum_nl(o["einddatum"])
-        elif o.get("einddatum"):
-            # Status onbekend, maar er staat wel een ronde in het model.
-            tekst = "%s · ronde t/m %s" % (st, datum_nl(o["einddatum"]))
-        soort = STATUSKLEUR.get(st, "")
-        return ('<span class="chip%s">%s %s</span>'
-                % (" chip--" + soort if soort else "",
-                   icon("i-clock", 13, 2), esc(tekst))), o
-
-    def hero(self):
-        i = self.i
-        ty = self.m.rec("instrumenttype", i.get("primaire_instrumenttype_id")) or {}
-        statushtml, _ = self.status_chip()
-
-        eyebrow = [esc(self.code)]
-        if ty.get("naam"):
-            eyebrow.append('<a href="%s">%s</a>'
-                           % (esc(self.filterlink("type", ty["code"])), esc(ty["naam"])))
-        if ty.get("hoofdgroep"):
-            eyebrow.append(esc(ty["hoofdgroep"]))
-
-        chips = [statushtml]
-        if i.get("complexiteitsniveau"):
-            chips.append(chip("complexiteit: " + i["complexiteitsniveau"]))
-        if i.get("doorlooptijd_categorie"):
-            chips.append(chip("doorlooptijd: " + i["doorlooptijd_categorie"]))
-        if i.get("zelfstandig_bruikbaar") == "ja":
-            chips.append(chip("zelfstandig bruikbaar", "success"))
-        elif i.get("zelfstandig_bruikbaar") == "nee":
-            chips.append(chip("hoort bij een ander instrument", "warning"))
-        geb = self.m.bij("instrument_werkingsgebied", "instrument_id", self.code)
-        for g in geb[:2]:
-            chips.append(chip(g["werkingsgebied_id"]))
-
-        url = self.b.bronurl(self.code)
-        acties = []
-        if url:
-            acties.append('<a class="btn btn--teal" href="%s" target="_blank" rel="noopener">'
-                          "%s Naar de bron</a>" % (esc(url), icon("i-external", 15, 1.9)))
-        acties.append('<button type="button" class="btn" data-selectie="%s" '
-                      'data-selectienaam="%s" aria-pressed="false">%s '
-                      '<span class="selectie-label">Zet in mijn selectie</span></button>'
-                      % (esc(self.code), esc(i.get("naam_officieel") or self.code),
-                         icon("i-bookmark", 15, 1.9)))
-        acties.append('<button type="button" class="btn" data-action="print">%s Printen</button>'
-                      % icon("i-printer", 15, 1.8))
-
-        naam = i.get("naam_officieel") or i.get("naam_kort") or self.code
-        kort = i.get("naam_kort")
-        titel = esc(naam)
-        if kort and kort != naam:
-            titel += ' <span class="muted" style="font-size:.6em;font-weight:400">%s</span>' % esc(kort)
-
-        return ('<div class="hero"><div class="hero__inner">'
-                '<p class="hero__eyebrow">%s</p>'
-                '<h1 class="hero__titel">%s</h1>'
-                "%s"
-                '<p class="hero__lead">%s</p>'
-                '<div class="hero__status">%s</div>'
-                '<div class="hero__acties">%s</div>'
-                "</div></div>"
-                % ('<span class="kruimel__scheiding">·</span>'.join(eyebrow),
-                   titel,
-                   '<p class="hero__belofte">%s</p>' % esc(i["centrale_gebruikersvraag"])
-                   if i.get("centrale_gebruikersvraag") else "",
-                   esc(i.get("korte_omschrijving", "")),
-                   "".join(c for c in chips if c),
-                   "".join(acties)))
-
-    # -- zijkolom ---------------------------------------------------
-    def zijkolom(self):
-        i = self.i
-        ty = self.m.rec("instrumenttype", i.get("primaire_instrumenttype_id")) or {}
-        beheer = self.m.bij("instrument_organisatie", "instrument_id", self.code)
-        _, os_rec = self.status_chip()
-
-        feiten = [
-            ("Type", ty.get("naam")),
-            ("Hoofdgroep", ty.get("hoofdgroep")),
-            ("Beheerder", ", ".join(b["organisatie_id"] for b in beheer) or None),
-            ("Vorm", self.m.naam("digitale_vorm", i["digitale_vorm_id"]) if i.get("digitale_vorm_id") else None),
-            ("Complexiteit", i.get("complexiteitsniveau")),
-            ("Doorlooptijd", i.get("doorlooptijd_categorie")),
-            ("Status", (os_rec or {}).get("openstelling_status")),
-            ("Gecontroleerd", datum_nl((os_rec or {}).get("laatst_gecontroleerd_op"))
-             if (os_rec or {}).get("laatst_gecontroleerd_op") else None),
-        ]
-        kaarten = ['<section class="card" aria-labelledby="oog-kop">'
-                   '<div class="card__head"><h2 id="oog-kop">In één oogopslag</h2></div>'
-                   '<div class="card__body"><dl class="deflist">%s</dl></div></section>'
-                   % "".join('<div><dt>%s</dt><dd>%s</dd></div>' % (esc(k), esc(v))
-                             for k, v in feiten if v)]
-
-        # Openstelling met data, als het model die heeft
-        if os_rec and (os_rec.get("startdatum") or os_rec.get("toelichting")):
-            regels = []
-            if os_rec.get("startdatum") or os_rec.get("einddatum"):
-                regels.append('<div><dt>Periode</dt><dd>%s t/m %s</dd></div>'
-                              % (esc(datum_nl(os_rec.get("startdatum")) or "onbekend"),
-                                 esc(datum_nl(os_rec.get("einddatum")) or "onbekend")))
-            if os_rec.get("toelichting"):
-                regels.append('<div><dt>Toelichting</dt><dd>%s</dd></div>'
-                              % esc(os_rec["toelichting"]))
-            kaarten.append('<section class="card" aria-labelledby="open-kop">'
-                           '<div class="card__head">%s<h2 id="open-kop">Kan je er nu bij?</h2></div>'
-                           '<div class="card__body"><dl class="deflist">%s</dl></div></section>'
-                           % (icon("i-calendar", 16, 1.8), "".join(regels)))
-
-        # Volgende stap: het beslismoment dat dit instrument primair steunt
-        momenten = self.m.bij("instrument_beslismoment", "instrument_id", self.code)
-        primair = next((r for r in momenten if r.get("is_primary") == "ja"), momenten[0] if momenten else None)
-        if primair:
-            bm = self.m.rec("beslismoment", primair["beslismoment_id"]) or {}
-            kaarten.append(
-                '<section class="card" aria-labelledby="stap-kop">'
-                '<div class="card__head">%s<h2 id="stap-kop">Volgende stap</h2></div>'
-                '<div class="card__body">'
-                '<p class="small" style="margin-bottom:10px">Dit instrument komt op tafel bij '
-                '<strong>%s</strong>.</p>%s'
-                '<a class="btn btn--block btn--primary" href="../beslismoment/%s.html">'
-                "Naar dat beslismoment %s</a></div></section>"
-                % (icon("i-flag", 16, 1.8), esc(bm.get("naam", "")),
-                   '<p class="small muted" style="margin-bottom:10px">Daarna: %s</p>'
-                   % esc(bm["volgende_stap"]) if bm.get("volgende_stap") else "",
-                   slug(primair["beslismoment_id"]), icon("i-arrow-right", 15, 1.9)))
-
-        # Kennisproducten
-        kps = [r for r in self.m.tab("kennisproduct_instrument") if r.get("instrument_id") == self.code]
-        if kps:
-            items = []
-            for r in kps:
-                kp = self.m.rec("kennisproduct", r["kennisproduct_id"]) or {}
-                items.append('<li><strong>%s</strong><br><span class="tiny muted">%s</span></li>'
-                             % (esc(kp.get("naam", r["kennisproduct_id"])),
-                                esc(" · ".join(x for x in [r.get("relatietype"),
-                                                           kp.get("producttype"),
-                                                           kp.get("status")] if x))))
-            kaarten.append('<section class="card" aria-labelledby="kp-kop">'
-                           '<div class="card__head">%s<h2 id="kp-kop">Meer lezen</h2></div>'
-                           '<div class="card__body"><ul class="small" style="display:grid;gap:9px">%s</ul>'
-                           '<p class="tiny muted" style="margin-top:10px">Kennisproducten uit het '
-                           "VMV-programma. In v0.1 zijn dit dummy-titels.</p></div></section>"
-                           % (icon("i-book", 16, 1.8), "".join(items)))
-
-        return '<aside class="zijkolom">%s</aside>' % "".join(kaarten)
-
-    # -- de hele pagina ---------------------------------------------
-    def bouw(self):
-        i = self.i
-        ty = self.m.rec("instrumenttype", i.get("primaire_instrumenttype_id")) or {}
-        naam = i.get("naam_officieel") or i.get("naam_kort") or self.code
-
-        hoofd = ('<div class="paginalayout"><div>%s%s%s%s%s%s%s%s%s%s</div>%s</div>'
-                 % (self.blok_past(), self.blok_effect(), self.blok_voorwaarden(),
-                    self.blok_gebruik(), self.blok_proces(), self.blok_rollen(),
-                    self.blok_vragen(), self.blok_verwant(), self.blok_herkomst(),
-                    self.blok_feedback(), self.zijkolom()))
-
-        beschrijving = (i.get("korte_omschrijving") or "")[:180]
-        self.b.pagina(
-            "instrument/%s.html" % slug(self.code),
-            naam,
-            beschrijving,
-            hoofd,
-            nav="instrumenten",
-            kruimels=[("Instrumenten", "instrumenten.html"),
-                      (ty.get("hoofdgroep") or "Instrument", None),
-                      (naam, None)],
-            subnav=self.SUBNAV,
-            hero=self.hero(),
-            contextstrip=True,
-            scripts=["assets/instrument.js"],
-            bodyattr=' data-instrument="%s"' % esc(self.code),
-        )
-
-
 # ====================================================================
 # Gedeelde data-assets
 # ====================================================================
+FONTS = [
+    ("IBM Plex Sans", "ibm-plex-sans.woff2", "koppen"),
+    ("Open Sans", "open-sans.woff2", "lopende tekst"),
+]
+
+
+def bouw_fonts_css():
+    """De twee huisstijlfonts, ingesloten als base64.
+
+    De site moet vanaf schijf werken. Losse .woff2-bestanden laden in
+    Chromium wel vanaf file://, maar Firefox is strenger over fonts van het
+    bestandssysteem. Ingesloten is er geen herkomst in het spel en dus geen
+    twijfel. Het zijn variabele fonts, dus één bestand dekt 400 tot 700.
+    """
+    import base64
+    regels = [
+        "/* Huisstijlfonts van het Financieel Vastgoedkompas.",
+        " * Dezelfde twee families als vmv-kenniskompas.nl.",
+        " * SIL Open Font License 1.1 - zie scripts/fonts/OFL.txt en HERKOMST.md.",
+        " * Gegenereerd door scripts/bouw-site.py; niet met de hand bewerken.",
+        " */",
+    ]
+    for familie, bestand, waarvoor in FONTS:
+        pad = os.path.join(HIER_FONTS, bestand)
+        if not os.path.exists(pad):
+            sys.exit("FOUT: lettertype %s ontbreekt; zie scripts/fonts/HERKOMST.md" % bestand)
+        with open(pad, "rb") as fh:
+            b64 = base64.b64encode(fh.read()).decode("ascii")
+        regels.append("/* %s - %s */" % (familie, waarvoor))
+        regels.append("@font-face{font-family:'%s';font-style:normal;"
+                      "font-weight:400 700;font-display:swap;"
+                      "src:url(data:font/woff2;base64,%s) format('woff2')}" % (familie, b64))
+    return "\n".join(regels) + "\n"
+
+
 def bouw_namen_js(bouwer):
     """Instrumentnamen voor het selectievenster, op elke pagina nodig."""
-    namen = {i["instrument_code"]: (i.get("naam_officieel") or i.get("naam_kort") or i["instrument_code"])
-             for i in bouwer.m.tab("instrument")}
+    namen = {i["code"]: i["naam"] for i in bouwer.catalogus}
     return js_globaal("KOMPAS_NAMEN", namen)
 
 
-def bouw_index_js(bouwer):
-    """Alles wat instrumenten.html nodig heeft om te filteren en zoeken.
+def bouw_catalogus_js(bouwer):
+    """De catalogus: alle instrumenten plus de filterlijsten.
 
-    Niet het hele model: de detailpagina's hebben hun inhoud al ingebakken,
-    dus deze bundel bevat alleen de filterkenmerken en de zoekvelden.
+    Alles wat de longlist heeft gaat mee; er wordt niets bij verzonnen. Het
+    zoekveld `hooi` is de samengevoegde tekst waar het zoeken op draait.
     """
-    m = bouwer.m
-
     instrumenten = []
-    for i in m.sorteer(m.tab("instrument")):
-        code = i["instrument_code"]
-        kn = bouwer.kenmerk[code]
-        ty = m.rec("instrumenttype", i.get("primaire_instrumenttype_id")) or {}
+    for i in bouwer.catalogus:
         hooi = " ".join(str(x) for x in [
-            i.get("naam_officieel"), i.get("naam_kort"), i.get("korte_omschrijving"),
-            i.get("centrale_gebruikersvraag"), i.get("doel"), i.get("beoogde_output"),
-            ty.get("naam"), ty.get("hoofdgroep"),
+            i.get("naam"), i.get("omschrijving"), i.get("uitvoerder"),
+            i.get("categorie"), i.get("subcategorie"), i.get("thema"),
         ] if x).lower()
-        instrumenten.append({
-            "code": code,
-            "naam": i.get("naam_officieel") or i.get("naam_kort") or code,
-            "kort": i.get("naam_kort") or "",
-            "omschrijving": i.get("korte_omschrijving") or "",
-            "vraag": i.get("centrale_gebruikersvraag") or "",
-            "type": ty.get("naam") or "",
-            "hoofdgroep": ty.get("hoofdgroep") or "",
-            "status": (kn["openstelling"] or [""])[0],
-            "complexiteit": i.get("complexiteitsniveau") or "",
-            "doorlooptijd": i.get("doorlooptijd_categorie") or "",
-            "v1": i.get("tonen_in_v1") or "",
-            "relevantie": i.get("relevantie_v1") or "",
+        rec = {
+            "code": i["code"],
+            "naam": i["naam"],
+            "omschrijving": i.get("omschrijving", ""),
+            "categorie": i.get("categorie", ""),
+            "subcategorie": i.get("subcategorie", ""),
+            "bestuurslaag": i.get("bestuurslaag", ""),
+            "thema": i.get("thema", ""),
+            "zekerheid": i.get("zekerheid", ""),
+            "eigenaar": i.get("eigenaartypen", []),
             "hooi": hooi,
-            "kn": {k: v for k, v in kn.items() if v},
-        })
+        }
+        if i.get("uitvoerder"):
+            rec["uitvoerder"] = i["uitvoerder"]
+        instrumenten.append(rec)
 
-    # Filtergroepen, met dezelfde id's als de querystring gebruikt.
-    def uit(tabel, labelveld):
-        sl = K.SLEUTEL[tabel]
-        return [{"code": str(r[sl]), "label": r.get(labelveld) or str(r[sl])}
-                for r in m.sorteer(m.tab(tabel))]
+    def opties(sleutel, volgorde=None):
+        telling = bouwer.facetten[sleutel]
+        namen = volgorde or sorted(telling, key=lambda k: (-telling[k], k))
+        return [{"code": n, "label": n} for n in namen if n in telling]
 
-    rollen = []
-    for c in m.sorteer(m.tab("rolcluster")):
-        for r in m.tab("rol"):
-            if r.get("rolcluster_id") == c["code"]:
-                rollen.append({"code": r["rol_code"], "label": r.get("naam", r["rol_code"]),
-                               "sub": c.get("naam", "")})
+    # Subcategorieën genest onder hun categorie, zoals in de bron.
+    sub = []
+    for cat in sorted(bouwer.facetten["categorie"],
+                      key=lambda k: -bouwer.facetten["categorie"][k]):
+        for s_ in sorted(bouwer.subcategorie_van.get(cat, [])):
+            sub.append({"code": s_, "label": s_, "sub": cat})
 
-    fasen = [{"code": f["fase_code"], "label": "%s · %s" % (f["fase_code"], f.get("naam", "")),
-              "sub": m.naam("procesniveau", f.get("procesniveau_id"))}
-             for f in bouwer.fasen]
-
-    typen = []
-    for hg in ["Financiële regeling", "Financiële en organisatorische constructie",
-               "Analyse en besluitvorming", "Ondersteunend product"]:
-        for ty in m.sorteer(m.tab("instrumenttype")):
-            if ty.get("hoofdgroep") == hg:
-                typen.append({"code": ty["code"], "label": ty.get("naam", ty["code"]), "sub": hg})
-
-    objecten = []
-
-    def objloop(ouder, diepte):
-        for o in m.sorteer(m.tab("objecttype")):
-            if (o.get("parent_objecttype_id") or None) == ouder:
-                objecten.append({"code": o["objecttype_code"], "label": o.get("naam", ""),
-                                 "diepte": diepte})
-                objloop(o["objecttype_code"], diepte + 1)
-    objloop(None, 0)
-
-    momenten = [{"code": b["beslismoment_code"], "label": b.get("naam", ""),
-                 "sub": m.naam("procesfase", b.get("procesfase_id"))}
-                for b in m.tab("beslismoment")]
+    EIGENAARLABEL = {
+        "gemeente": "Gemeente",
+        "met_subsidierelatie": "Eigenaar met subsidierelatie",
+        "zonder_subsidierelatie": "Eigenaar zonder subsidierelatie",
+    }
 
     groepen = [
-        {"id": "rol", "titel": "Rol", "open": True, "opties": rollen},
-        {"id": "fase", "titel": "Procesfase", "open": True, "opties": fasen},
-        {"id": "opgave", "titel": "Opgave", "open": True, "opties": uit("opgave", "naam")},
-        {"id": "type", "titel": "Type instrument", "open": True, "opties": typen},
-        {"id": "moment", "titel": "Beslismoment", "open": False, "opties": momenten},
-        {"id": "vraag", "titel": "Financiële vraag", "open": False,
-         "opties": [{"code": v["vraag_code"], "label": v.get("korte_naam") or v.get("vraagtekst", "")}
-                    for v in m.sorteer(m.tab("financiele_vraag"))]},
-        {"id": "objecttype", "titel": "Objecttype", "open": False, "opties": objecten},
-        {"id": "eigenaar", "titel": "Eigenaartype", "open": False, "opties": uit("eigenaartype", "naam")},
-        {"id": "route", "titel": "Financiële route", "open": False, "opties": uit("financiele_route", "naam")},
-        {"id": "gebied", "titel": "Werkingsgebied", "open": False, "opties": uit("werkingsgebied", "naam")},
-        {"id": "openstelling", "titel": "Openstelling", "open": False,
-         "opties": [{"code": s, "label": s} for s in
-                    ["open", "doorlopend", "verwacht", "gesloten", "onbekend"]]},
-        {"id": "complexiteit", "titel": "Complexiteit", "open": False,
-         "opties": [{"code": s, "label": s} for s in ["basis", "gemiddeld", "specialistisch"]]},
-        {"id": "doorlooptijd", "titel": "Doorlooptijd", "open": False,
-         "opties": [{"code": s, "label": s} for s in ["direct", "dagen", "weken", "maanden"]]},
+        {"id": "categorie", "titel": "Categorie", "open": True,
+         "opties": opties("categorie")},
+        {"id": "thema", "titel": "Financieel thema", "open": True,
+         "opties": opties("thema")},
+        {"id": "bestuurslaag", "titel": "Bestuurslaag", "open": True,
+         "opties": opties("bestuurslaag",
+                          ["EU", "Rijk", "Provincie", "Regio", "Gemeente", "Privaat"])},
+        {"id": "eigenaar", "titel": "Voor welke eigenaar", "open": True,
+         "opties": [{"code": k, "label": v} for k, v in EIGENAARLABEL.items()]},
+        {"id": "subcategorie", "titel": "Subcategorie", "open": False, "opties": sub},
+        {"id": "zekerheid", "titel": "Zekerheid van de opsteller", "open": False,
+         "opties": opties("zekerheid", ["Hoog", "Midden", "Laag"])},
     ]
 
-    # Functietitels uit de praktijk, zodat iemand op zijn eigen titel zijn rol vindt.
-    aliassen = [{"titel": a["functietitel"], "rol": a["rol_id"],
-                 "rolnaam": m.naam("rol", a["rol_id"])}
-                for a in m.tab("functie_alias") if a.get("functietitel")]
-
-    themas = []
-    for t in m.sorteer(m.tab("financieel_thema")):
-        vragen = [v for v in m.tab("financiele_vraag")
-                  if v.get("financieel_thema_id") == t["thema_code"]]
-        if vragen:
-            themas.append({"code": t["thema_code"], "label": t.get("naam", ""),
-                           "vragen": [v["vraag_code"] for v in vragen]})
-
-    beheerders = {}
-    for r in m.tab("instrument_organisatie"):
-        if r.get("relatierol") == "beheerder":
-            beheerders.setdefault(r["organisatie_id"], []).append(r["instrument_id"])
-
-    return js_globaal("KOMPAS_INDEX", {
+    return js_globaal("KOMPAS_CATALOGUS", {
         "instrumenten": instrumenten,
         "groepen": groepen,
-        "aliassen": aliassen,
-        "themas": themas,
-        "beheerders": beheerders,
+        "waarschuwing": LONGLISTWAARSCHUWING,
     })
 
 
 def bouw_model_js(bouwer):
-    """De navigatietabellen die de routeplanner en de adviseur nodig hebben."""
+    """De procestabellen die de routeplanner nodig heeft.
+
+    Zonder de instrumenttabellen: de catalogus draait op de longlist en die
+    kent geen beslismomenten, rollen of fasen.
+    """
     m = bouwer.m
     nodig = [
         "procesniveau", "procesfase", "beslismoment", "besluittype",
@@ -1332,103 +525,73 @@ def bouw_model_js(bouwer):
         "beslismoment_rol", "beslismoment_informatiebehoefte",
         "beslismoment_financiele_vraag", "beslismoment_beslisproduct",
         "beslismoment_handelingsperspectief", "beslismoment_knelpunt",
-        "informatieoverdracht", "instrument", "instrumenttype",
-        "instrument_rol", "instrument_procesfase", "instrument_beslismoment",
-        "instrument_opgave", "instrument_objecttype", "instrument_eigenaartype",
-        "pc_moment",
+        "informatieoverdracht", "pc_moment",
     ]
     return js_globaal("KOMPAS_MODEL", {t: m.tab(t) for t in nodig})
 
 
 # ====================================================================
-# Instrumentenbibliotheek (de index)
+# De catalogus
 # ====================================================================
-def bouw_instrumenten_index(b):
-    m = b.m
-    totaal = len(m.tab("instrument"))
-    v1 = len([i for i in m.tab("instrument") if i.get("tonen_in_v1") != "nee"])
+def bouw_catalogus(b):
+    totaal = b.aantal_instrumenten
+    cats = len(b.facetten["categorie"])
+    themas = len(b.facetten["thema"])
 
     hoofd = """
 <div class="viewhead">
-  <div class="viewhead__row">
-    <div>
-      <span class="viewhead__eyebrow">Instrumentenbibliotheek</span>
-      <h1 class="viewhead__title">Welk instrument helpt je verder?</h1>
-      <p class="viewhead__sub">%(v1)d instrumenten uit catalogus v0.1, te filteren op je
-        opgave, je rol, je fase en het besluit dat voorligt. Filter je iets weg, dan zie je
-        dat meteen in de aantallen: zo wordt ook zichtbaar waar het model nog leeg is.</p>
-    </div>
-  </div>
+  <span class="viewhead__eyebrow">De instrumentencatalogus</span>
+  <h1 class="viewhead__title">Welk instrument heb je nodig?</h1>
+  <p class="viewhead__sub">%(totaal)d instrumenten, van subsidies en leningen tot
+    boekhoudkundige keuzes, contractvormen en rekenmethoden. Filter op categorie,
+    financieel thema, bestuurslaag en voor welk type eigenaar het geldt. Elke regel
+    klapt uit en toont alles wat er over dat instrument bekend is.</p>
 </div>
 
-<div class="layout layout--3">
-  <section class="card" aria-labelledby="b-filters-titel">
-    <div class="card__head">%(icoon_filter)s<h2 id="b-filters-titel">Filters</h2>
+<div class="verifieer">%(icoon_alert)s
+  <span><strong>Nog niet geverifieerd.</strong> %(waarschuwing)s</span>
+</div>
+
+<div class="layout layout--2l">
+  <section class="card" aria-labelledby="f-titel">
+    <div class="card__head">%(icoon_filter)s<h2 id="f-titel">Filters</h2>
       <button type="button" class="btn btn--ghost btn--small" data-wis="1" style="margin-left:auto">Wis alles</button>
     </div>
-    <div class="card__body" style="padding:6px 10px 10px" id="b-filters"></div>
+    <div class="card__body" style="padding:6px 10px 10px" id="c-filters"></div>
   </section>
 
   <div class="stack">
     <div class="searchbar">
       <div class="searchbar__field">
-        <label class="visually-hidden" for="b-zoek">Zoek in de instrumenten</label>
-        <input type="search" id="b-zoek" placeholder="Zoek op naam, doel of vraag…">
+        <label class="visually-hidden" for="c-zoek">Zoek in de catalogus</label>
+        <input type="search" id="c-zoek" placeholder="Zoek op naam, omschrijving of uitvoerder…">
       </div>
-      <button type="button" class="btn btn--primary" id="b-zoek-knop">%(icoon_zoek)s Zoek</button>
+      <button type="button" class="btn btn--teal" id="c-zoek-knop">%(icoon_zoek)s Zoek</button>
     </div>
-    <div id="b-aliasnoot"></div>
-    <div class="filterchips" id="b-chips"></div>
+    <div class="filterchips" id="c-chips"></div>
     <div class="results-head">
-      <strong id="b-telling" aria-live="polite">—</strong>
-      <label class="check" style="margin-left:auto">
-        <input type="checkbox" id="b-toon-alles">
-        <span>Toon ook de %(buiten)d instrumenten die buiten v1 vallen</span>
-      </label>
+      <strong id="c-telling" aria-live="polite">—</strong>
+      <span class="small muted" style="margin-left:auto">%(cats)d categorieën · %(themas)d thema's</span>
     </div>
-    <div class="inst-grid" id="b-resultaten"></div>
-  </div>
-
-  <div class="stack">
-    <section class="card" aria-labelledby="b-themas-titel">
-      <div class="card__head">%(icoon_euro)s<h2 id="b-themas-titel">Financiële thema's</h2></div>
-      <div class="card__body">
-        <div class="chip-row" id="b-themachips"></div>
-        <p class="tiny muted" style="margin-top:10px">De %(themas)d thema's groeperen de
-          %(vragen)d financiële vragen uit het model. Het getal is het aantal vragen.</p>
-      </div>
-    </section>
-    <section class="card" aria-labelledby="b-typen-titel">
-      <div class="card__head">%(icoon_layers)s<h2 id="b-typen-titel">Verdeling over hoofdgroepen</h2></div>
-      <div class="card__body" id="b-verdeling"></div>
-    </section>
-    <section class="card" aria-labelledby="b-beheer-titel">
-      <div class="card__head">%(icoon_users)s<h2 id="b-beheer-titel">Wie beheert wat</h2></div>
-      <div class="card__body"><ul class="linklist" id="b-beheerders"></ul></div>
-    </section>
+    <div id="c-lijst"></div>
+    <div id="c-meer"></div>
   </div>
 </div>
 """ % {
-        "v1": v1,
-        "buiten": totaal - v1,
-        "themas": len([t for t in m.tab("financieel_thema")
-                       if any(v.get("financieel_thema_id") == t["thema_code"]
-                              for v in m.tab("financiele_vraag"))]),
-        "vragen": len(m.tab("financiele_vraag")),
+        "totaal": totaal,
+        "cats": cats,
+        "themas": themas,
+        "waarschuwing": esc(LONGLISTWAARSCHUWING),
         "icoon_filter": icon("i-filter", 17, 1.8),
         "icoon_zoek": icon("i-search", 15, 1.9),
-        "icoon_euro": icon("i-euro", 17, 1.7),
-        "icoon_layers": icon("i-layers", 17, 1.7),
-        "icoon_users": icon("i-users", 17, 1.7),
+        "icoon_alert": icon("i-alert", 18, 1.8),
     }
 
-    b.pagina("instrumenten.html", "Instrumenten",
-             "Doorzoek %d financiële instrumenten op opgave, rol, fase en beslismoment." % v1,
-             hoofd, nav="instrumenten",
-             kruimels=[("Instrumenten", None)],
-             scripts=["assets/kompas-index.js", "assets/instrumenten.js"])
-
-
+    b.pagina("catalogus.html", "Catalogus",
+             "%d financiële instrumenten voor verduurzaming van maatschappelijk vastgoed, "
+             "te filteren op categorie, thema, bestuurslaag en eigenaartype." % totaal,
+             hoofd, nav="catalogus", kruimels=[("Catalogus", None)],
+             scripts=["assets/kompas-catalogus.js", "assets/catalogus.js"])
 # ====================================================================
 # Beslismomentpagina
 # ====================================================================
@@ -1471,9 +634,7 @@ class Beslismomentpagina:
         niveau = self.m.naam("procesniveau", fase.get("procesniveau_id"))
 
         eyebrow = [esc(self.code),
-                   '<a href="../instrumenten.html?fase=%s">%s · %s</a>'
-                   % (esc(bm.get("procesfase_id", "")), esc(bm.get("procesfase_id", "")),
-                      esc(fase.get("naam", ""))),
+                   esc("%s · %s" % (bm.get("procesfase_id", ""), fase.get("naam", ""))),
                    esc(niveau)]
 
         chips = []
@@ -1505,7 +666,7 @@ class Beslismomentpagina:
                    '<p class="hero__lead">%s</p>' % esc(bm["omschrijving"])
                    if bm.get("omschrijving") else "",
                    "".join(chips),
-                   '<a class="btn btn--teal" href="../routeplanner.html#%s">%s In de routeplanner</a>'
+                   '<a class="btn btn--teal" href="../processen.html#%s">%s In de routeplanner</a>'
                    % (esc(self.code), icon("i-map", 15, 1.8)),
                    icon("i-printer", 15, 1.8)))
 
@@ -1543,12 +704,12 @@ class Beslismomentpagina:
                 "extern" if rol.get("externe_rol") == "ja" else None,
             ] if x)
             regels.append(
-                '<a class="rolkaart rolkaart--moment" href="../instrumenten.html?rol=%s">'
+                '<div class="rolkaart rolkaart--moment">'
                 '<span class="raci raci--%s" title="RACI: %s">%s</span>'
                 '<span><span class="rolkaart__naam">%s</span>'
                 '<span class="rolkaart__sub">%s</span></span>'
-                '<span style="width:16px;height:4px;border-radius:2px;background:%s"></span></a>'
-                % (esc(r["rol_id"]), esc(raci), esc(raci), esc(raci),
+                '<span style="width:16px;height:4px;border-radius:2px;background:%s"></span></div>'
+                % (esc(raci), esc(raci), esc(raci),
                    esc(rol.get("naam", r["rol_id"])), esc(sub),
                    esc(self.b.clusterkleur(rol.get("rolcluster_id")))))
         legenda = ('<p class="tiny muted" style="margin-top:10px">RACI: '
@@ -1606,16 +767,14 @@ class Beslismomentpagina:
         for r in sorted(lijst, key=lambda x: volgorde.get(x.get("prioriteit"), 3)):
             v = self.m.rec("financiele_vraag", r["financiele_vraag_id"]) or {}
             items.append(
-                '<li><a class="linklist__btn" href="../vraag/%s.html">%s'
-                '<span class="linklist__meta">%s</span>'
-                '<span class="arrow">%s</span></a></li>'
-                % (slug(r["financiele_vraag_id"]), esc(v.get("vraagtekst", "")),
+                '<li><div class="linklist__btn" style="cursor:default">%s'
+                '<span class="linklist__meta">%s</span></div></li>'
+                % (esc(v.get("vraagtekst", "")),
                    esc(" · ".join(x for x in [
                        r.get("prioriteit") and "prioriteit %s" % r["prioriteit"],
                        v.get("verwacht_antwoordtype") and "antwoord: %s" % v["verwacht_antwoordtype"],
                        self.m.naam("financieel_thema", v.get("financieel_thema_id"))
-                       if v.get("financieel_thema_id") else None] if x)),
-                   icon("i-arrow-right", 16, 1.8)))
+                       if v.get("financieel_thema_id") else None] if x))))
         return self.blok("vragen", "Welke financiële vragen hier spelen", None,
                          '<ul class="linklist">%s</ul>' % "".join(items))
 
@@ -1718,46 +877,27 @@ class Beslismomentpagina:
                 bp.get("producttype"),
                 "formeel document" if bp.get("is_formeel_document") == "ja" else None,
             ] if x)
-            sjabloon = bp.get("template_instrument_id")
-            if sjabloon:
-                items.append(
-                    '<li><a class="linklist__btn" href="../instrument/%s.html">%s'
-                    '<span class="linklist__meta">%s · sjabloon: %s</span>'
-                    '<span class="arrow">%s</span></a></li>'
-                    % (slug(sjabloon), esc(bp.get("naam", "")), esc(meta),
-                       esc(self.m.naam("instrument", sjabloon)), icon("i-arrow-right", 16, 1.8)))
-            else:
-                items.append('<li><div class="linklist__btn" style="cursor:default">%s'
-                             '<span class="linklist__meta">%s</span></div></li>'
-                             % (esc(bp.get("naam", "")), esc(meta)))
+            items.append('<li><div class="linklist__btn" style="cursor:default">%s'
+                         '<span class="linklist__meta">%s</span></div></li>'
+                         % (esc(bp.get("naam", "")), esc(meta)))
         return self.blok("producten", "Welke producten erbij horen", None,
                          '<ul class="linklist">%s</ul>' % "".join(items))
 
     def blok_instrumenten(self):
-        lijst = self.m.bij("instrument_beslismoment", "beslismoment_id", self.code)
-        if not lijst:
-            return self.blok("instrumenten", "Instrumenten die hier helpen", None,
-                             self.leeg("Er zijn nog geen instrumenten aan dit moment gekoppeld."))
-        volgorde = {"hoog": 0, "middel": 1, "laag": 2}
-        items = []
-        for r in sorted(lijst, key=lambda x: volgorde.get(x.get("relevantie"), 3)):
-            items.append(
-                '<li><a class="linklist__btn" href="../instrument/%s.html">%s'
-                '<span class="linklist__meta">%s</span>'
-                '<span class="arrow">%s</span></a></li>'
-                % (slug(r["instrument_id"]), esc(self.m.naam("instrument", r["instrument_id"])),
-                   esc(" · ".join(x for x in [
-                       r.get("ondersteuningsfunctie"),
-                       r.get("gebruik_voor_of_na_besluit") and
-                       "te gebruiken %s het besluit" % r["gebruik_voor_of_na_besluit"],
-                       r.get("relevantie") and "relevantie %s" % r["relevantie"]] if x)),
-                   icon("i-arrow-right", 16, 1.8)))
-        return self.blok("instrumenten", "Instrumenten die hier helpen", None,
-                         '<ul class="linklist">%s</ul>'
-                         '<a class="btn btn--block" style="margin-top:12px" '
-                         'href="../instrumenten.html?moment=%s">Alle instrumenten bij dit '
-                         "moment in de bibliotheek %s</a>"
-                         % ("".join(items), esc(self.code), icon("i-arrow-right", 15, 1.9)))
+        """De koppeling tussen processen en de catalogus bestaat nog niet.
+
+        Die lag er alleen voor de 77 instrumenten uit het datamodel. De
+        catalogus draait nu op de longlist, en daar is geen beslismoment aan
+        gekoppeld. Dat verzinnen we niet; we zeggen het.
+        """
+        return self.blok(
+            "instrumenten", "Instrumenten bij dit besluit", None,
+            self.leeg("De koppeling tussen de processen en de %d instrumenten in de "
+                      "catalogus is nog niet gelegd. Tot die er is, zoek je zelf in de "
+                      "catalogus op thema of categorie." % self.b.aantal_instrumenten)
+            + '<a class="btn btn--block" style="margin-top:12px" '
+              'href="../catalogus.html">Naar de catalogus %s</a>'
+              % icon("i-arrow-right", 15, 1.9))
 
     # -- zijkolom ---------------------------------------------------
     def zijkolom(self):
@@ -1785,8 +925,8 @@ class Beslismomentpagina:
                 '<section class="card" aria-labelledby="fase-kop">'
                 '<div class="card__head">%s<h2 id="fase-kop">De fase eromheen</h2></div>'
                 '<div class="card__body">%s%s%s'
-                '<a class="btn btn--block" href="../instrumenten.html?fase=%s" '
-                'style="margin-top:12px">Instrumenten in deze fase %s</a></div></section>'
+                '<a class="btn btn--block" href="../processen.html" '
+                'style="margin-top:12px">Deze fase in de processenkaart %s</a></div></section>'
                 % (icon("i-route", 16, 1.8),
                    '<p class="small" style="color:var(--vmv-teal-dark);font-weight:600">%s</p>'
                    % esc(fase["centrale_vraag"]) if fase.get("centrale_vraag") else "",
@@ -1794,7 +934,7 @@ class Beslismomentpagina:
                    if fase.get("startcriterium") else "",
                    '<p class="small muted">Klaar als: %s</p>' % esc(fase["eindcriterium"])
                    if fase.get("eindcriterium") else "",
-                   esc(bm.get("procesfase_id", "")), icon("i-arrow-right", 15, 1.9)))
+                   icon("i-arrow-right", 15, 1.9)))
 
         # Andere momenten in dezelfde fase
         buren = [b for b in self.m.tab("beslismoment")
@@ -1830,173 +970,6 @@ class Beslismomentpagina:
             kruimels=[("Beslismomenten", "beslismomenten.html"),
                       ("%s · %s" % (bm.get("procesfase_id", ""), fase.get("naam", "")), None),
                       (bm.get("naam", self.code), None)],
-            subnav=self.SUBNAV,
-            hero=self.hero(),
-            contextstrip=True,
-        )
-
-
-# ====================================================================
-# Pagina van een financiële vraag
-# ====================================================================
-class Vraagpagina:
-
-    SUBNAV = [("waar", "Waar hij speelt"), ("antwoord", "Wie geeft antwoord"),
-              ("thema", "Zelfde thema")]
-
-    def __init__(self, bouwer, code):
-        self.b = bouwer
-        self.m = bouwer.m
-        self.code = code
-        self.v = self.m.rec("financiele_vraag", code)
-
-    def leeg(self, tekst):
-        return '<p class="leeg">%s<span>%s</span></p>' % (icon("i-info", 15), esc(tekst))
-
-    def blok(self, anker, titel, uitleg, inhoud):
-        return ('<section class="blok" id="%s" aria-labelledby="%s-kop">'
-                '<div class="blok__kop"><h2 id="%s-kop">%s</h2></div>%s'
-                '<div class="card"><div class="card__body">%s</div></div></section>'
-                % (anker, anker, anker, esc(titel),
-                   '<p class="blok__uitleg">%s</p>' % esc(uitleg) if uitleg else "", inhoud))
-
-    def hero(self):
-        v = self.v
-        thema = self.m.naam("financieel_thema", v.get("financieel_thema_id")) \
-            if v.get("financieel_thema_id") else None
-        eyebrow = [esc(self.code), "Financiële vraag"]
-        if thema:
-            eyebrow.append(esc(thema))
-        chips = []
-        if v.get("verwacht_antwoordtype"):
-            chips.append(chip("antwoord is een %s" % v["verwacht_antwoordtype"], "purple"))
-        n_instr = len(self.m.bij("instrument_financiele_vraag", "financiele_vraag_id", self.code))
-        n_mom = len(self.m.bij("beslismoment_financiele_vraag", "financiele_vraag_id", self.code))
-        chips.append(chip("%d instrumenten geven antwoord" % n_instr, "teal"))
-        chips.append(chip("speelt bij %d beslismomenten" % n_mom))
-
-        return ('<div class="hero"><div class="hero__inner">'
-                '<p class="hero__eyebrow">%s</p>'
-                '<h1 class="hero__titel">%s</h1>%s'
-                '<div class="hero__status">%s</div>'
-                '<div class="hero__acties">'
-                '<a class="btn btn--teal" href="../instrumenten.html?vraag=%s">%s '
-                "Instrumenten bij deze vraag</a>"
-                '<button type="button" class="btn" data-action="print">%s Printen</button>'
-                "</div></div></div>"
-                % ('<span class="kruimel__scheiding">·</span>'.join(eyebrow),
-                   esc(v.get("vraagtekst", self.code)),
-                   '<p class="hero__lead">Korte naam in het model: <strong>%s</strong>.</p>'
-                   % esc(v["korte_naam"]) if v.get("korte_naam") else "",
-                   "".join(chips), esc(self.code),
-                   icon("i-search", 15, 1.9), icon("i-printer", 15, 1.8)))
-
-    def blok_waar(self):
-        lijst = self.m.bij("beslismoment_financiele_vraag", "financiele_vraag_id", self.code)
-        if not lijst:
-            return self.blok("waar", "Waar deze vraag speelt", None,
-                             self.leeg("Deze vraag is nog aan geen enkel beslismoment gekoppeld."))
-        volgorde = {"hoog": 0, "middel": 1, "laag": 2}
-        items = []
-        for r in sorted(lijst, key=lambda x: volgorde.get(x.get("prioriteit"), 3)):
-            bm = self.m.rec("beslismoment", r["beslismoment_id"]) or {}
-            fase = self.m.rec("procesfase", bm.get("procesfase_id")) or {}
-            items.append(
-                '<li><a class="linklist__btn" href="../beslismoment/%s.html">%s'
-                '<span class="linklist__meta">%s</span><span class="arrow">%s</span></a></li>'
-                % (slug(r["beslismoment_id"]), esc(bm.get("naam", "")),
-                   esc(" · ".join(x for x in [
-                       "%s · %s" % (bm.get("procesfase_id", ""), fase.get("naam", "")),
-                       r.get("prioriteit") and "prioriteit %s" % r["prioriteit"],
-                       bm.get("formaliteitsniveau")] if x)),
-                   icon("i-arrow-right", 16, 1.8)))
-        return self.blok("waar", "Waar deze vraag speelt",
-                         "De beslismomenten waar dit op tafel komt, op prioriteit.",
-                         '<ul class="linklist">%s</ul>' % "".join(items))
-
-    def blok_antwoord(self):
-        lijst = self.m.bij("instrument_financiele_vraag", "financiele_vraag_id", self.code)
-        if not lijst:
-            return self.blok("antwoord", "Wie geeft antwoord", None,
-                             self.leeg("Er is nog geen instrument gekoppeld dat deze vraag beantwoordt."))
-        per_niveau = {}
-        for r in lijst:
-            per_niveau.setdefault(r.get("antwoordniveau", "niveau niet vastgelegd"), []).append(r)
-        delen = []
-        for niveau in sorted(per_niveau, key=lambda n: 0 if "indicatief" in n else 1):
-            items = []
-            for r in per_niveau[niveau]:
-                i = self.m.rec("instrument", r["instrument_id"]) or {}
-                ty = self.m.rec("instrumenttype", i.get("primaire_instrumenttype_id")) or {}
-                items.append(
-                    '<li><a class="linklist__btn" href="../instrument/%s.html">%s'
-                    '<span class="linklist__meta">%s</span><span class="arrow">%s</span></a></li>'
-                    % (slug(r["instrument_id"]),
-                       esc(self.m.naam("instrument", r["instrument_id"])),
-                       esc(" · ".join(x for x in [
-                           ty.get("naam"), r.get("relevantie") and "relevantie %s" % r["relevantie"]
-                       ] if x)), icon("i-arrow-right", 16, 1.8)))
-            delen.append('<p class="effect__categorie">%s (%d)</p><ul class="linklist">%s</ul>'
-                         % (esc(niveau), len(items), "".join(items)))
-        return self.blok("antwoord", "Wie geeft antwoord",
-                         "Indicatief inzicht is genoeg om een richting te kiezen. Voor een "
-                         "investeringsbesluit heb je een specialistische onderbouwing nodig.",
-                         "".join(delen))
-
-    def blok_thema(self):
-        v = self.v
-        th = v.get("financieel_thema_id")
-        buren = [x for x in self.m.sorteer(self.m.tab("financiele_vraag"))
-                 if x.get("financieel_thema_id") == th and x["vraag_code"] != self.code]
-        if not buren:
-            return self.blok("thema", "Andere vragen in dit thema", None,
-                             self.leeg("Dit is de enige vraag in dit thema."))
-        items = "".join(
-            '<li><a class="linklist__btn" href="%s.html">%s'
-            '<span class="linklist__meta">%s</span><span class="arrow">%s</span></a></li>'
-            % (slug(x["vraag_code"]), esc(x.get("vraagtekst", "")),
-               esc(x.get("verwacht_antwoordtype", "")), icon("i-arrow-right", 16, 1.8))
-            for x in buren)
-        return self.blok("thema", "Andere vragen in dit thema",
-                         "Thema: %s" % self.m.naam("financieel_thema", th),
-                         '<ul class="linklist">%s</ul>' % items)
-
-    def zijkolom(self):
-        v = self.v
-        feiten = [
-            ("Code", self.code),
-            ("Korte naam", v.get("korte_naam")),
-            ("Thema", self.m.naam("financieel_thema", v["financieel_thema_id"])
-             if v.get("financieel_thema_id") else None),
-            ("Antwoordtype", v.get("verwacht_antwoordtype")),
-        ]
-        return ('<aside class="zijkolom">'
-                '<section class="card" aria-labelledby="oog-kop">'
-                '<div class="card__head"><h2 id="oog-kop">In één oogopslag</h2></div>'
-                '<div class="card__body"><dl class="deflist">%s</dl></div></section>'
-                '<section class="card" aria-labelledby="hoe-kop">'
-                '<div class="card__head">%s<h2 id="hoe-kop">Hoe lees je dit?</h2></div>'
-                '<div class="card__body"><p class="small muted">Financiële vragen zijn de '
-                "ingang die het dichtst bij de praktijk ligt: je weet wat je wilt weten, "
-                "nog niet welk instrument dat levert. Deze pagina legt de brug.</p>"
-                '<a class="btn btn--block" href="../vragen.html" style="margin-top:10px">'
-                "Alle vragen %s</a></div></section></aside>"
-                % ("".join('<div><dt>%s</dt><dd>%s</dd></div>' % (esc(k), esc(x))
-                           for k, x in feiten if x),
-                   icon("i-help", 16, 1.8), icon("i-arrow-right", 15, 1.9)))
-
-    def bouw(self):
-        v = self.v
-        hoofd = ('<div class="paginalayout"><div>%s%s%s</div>%s</div>'
-                 % (self.blok_waar(), self.blok_antwoord(), self.blok_thema(), self.zijkolom()))
-        self.b.pagina(
-            "vraag/%s.html" % slug(self.code),
-            v.get("korte_naam") or v.get("vraagtekst", self.code),
-            v.get("vraagtekst", ""),
-            hoofd,
-            nav="vragen",
-            kruimels=[("Financiële vragen", "vragen.html"),
-                      (v.get("korte_naam") or self.code, None)],
             subnav=self.SUBNAV,
             hero=self.hero(),
             contextstrip=True,
@@ -2056,61 +1029,18 @@ def bouw_beslismomenten_index(b):
              hoofd, nav="beslismomenten", kruimels=[("Beslismomenten", None)])
 
 
-def bouw_vragen_index(b):
-    m = b.m
-    delen = []
-    for th in m.sorteer(m.tab("financieel_thema")):
-        vragen = [v for v in m.sorteer(m.tab("financiele_vraag"))
-                  if v.get("financieel_thema_id") == th["thema_code"]]
-        if not vragen:
-            continue
-        delen.append('<div class="groepkop"><h2>%s</h2>'
-                     '<span class="groepkop__sub">%d %s</span></div>'
-                     % (esc(th.get("naam", "")), len(vragen),
-                        "vraag" if len(vragen) == 1 else "vragen"))
-        kaarten = []
-        for v in vragen:
-            code = v["vraag_code"]
-            n_i = len(m.bij("instrument_financiele_vraag", "financiele_vraag_id", code))
-            n_m = len(m.bij("beslismoment_financiele_vraag", "financiele_vraag_id", code))
-            kaarten.append(
-                '<a class="momentkaart" href="vraag/%s.html">'
-                '<span class="momentkaart__code">%s</span>'
-                '<span class="momentkaart__naam">%s</span>'
-                '<span class="momentkaart__foot">%s%s%s</span></a>'
-                % (slug(code), esc(code), esc(v.get("vraagtekst", "")),
-                   chip("antwoord: %s" % v.get("verwacht_antwoordtype", "onbekend"), "purple"),
-                   chip("%d instrumenten" % n_i, "teal"),
-                   chip("%d beslismomenten" % n_m)))
-        delen.append('<div class="momentgrid">%s</div>' % "".join(kaarten))
-
-    gebruikt = len([t for t in m.tab("financieel_thema")
-                    if any(v.get("financieel_thema_id") == t["thema_code"]
-                           for v in m.tab("financiele_vraag"))])
-    hoofd = ('<div class="viewhead"><span class="viewhead__eyebrow">Financiële vragen</span>'
-             '<h1 class="viewhead__title">Wat wil je weten?</h1>'
-             '<p class="viewhead__sub">De %d financiële vragen uit het model, gegroepeerd in '
-             "%d thema's. Dit is de ingang die het dichtst bij de praktijk ligt: je weet wat "
-             "je wilt weten, nog niet welk instrument dat levert.</p></div>%s"
-             % (len(m.tab("financiele_vraag")), gebruikt, "".join(delen)))
-
-    b.pagina("vragen.html", "Financiële vragen",
-             "De %d financiële vragen uit het model." % len(m.tab("financiele_vraag")),
-             hoofd, nav="vragen", kruimels=[("Financiële vragen", None)])
-
-
 
 
 # ====================================================================
 # Routeplanner en adviseur
 # ====================================================================
-def bouw_routeplanner(b):
+def bouw_processen(b):
     m = b.m
     hoofd = """
 <div class="viewhead">
   <div class="viewhead__row">
     <div>
-      <span class="viewhead__eyebrow">Routeplanner</span>
+      <span class="viewhead__eyebrow">Processen organiseren</span>
       <h1 class="viewhead__title">Wie zit waar aan tafel?</h1>
       <p class="viewhead__sub">Ieder rolcluster heeft een eigen lijn door de vastgoedcyclus.
         De ruiten zijn de %(momenten)d beslismomenten: daar komen rollen samen. Klik op een
@@ -2184,281 +1114,76 @@ def bouw_routeplanner(b):
         "icoon_info": icon("i-info", 16),
     }
 
-    b.pagina("routeplanner.html", "Routeplanner",
+    b.pagina("processen.html", "Processen",
              "Negen rolclusters door twaalf procesfasen, met de zestien beslismomenten "
              "waar ze samenkomen.",
-             hoofd, nav="routeplanner", kruimels=[("Routeplanner", None)],
+             hoofd, nav="processen", kruimels=[("Processen", None)],
              scripts=["assets/kompas-model.js", "assets/model.js", "assets/routeplanner.js"])
-
-
-def bouw_adviseur(b):
-    m = b.m
-    hoofd = """
-<div class="viewhead">
-  <div class="viewhead__row">
-    <div>
-      <span class="viewhead__eyebrow">Adviseur</span>
-      <h1 class="viewhead__title">Vertel waar je tegenaan loopt</h1>
-      <p class="viewhead__sub">Vijf vragen langs de hoofdroute van het model: opgave,
-        vastgoed, fase, rol en knelpunt. Daarna weet je welk besluit voorligt, welke
-        informatie je nodig hebt en welke instrumenten passen — met de reden erbij.</p>
-    </div>
-    <p class="notice notice--purple small" style="flex:0 1 400px;margin:0">%(icoon_chat)s
-      <span>Dit is een eerste navigatievoorstel, geen formeel financieel advies. De
-        koppelingen waarop de uitkomst berust zijn dummy.</span>
-    </p>
-  </div>
-</div>
-
-<div class="layout layout--3">
-  <div class="stack">
-    <section class="card" aria-labelledby="d-profiel-titel">
-      <div class="card__body">
-        <h2 id="d-profiel-titel" class="panel-title">%(icoon_building)s Jouw situatie</h2>
-        <dl class="deflist" id="d-profiel"></dl>
-        <hr class="divider">
-        <button type="button" class="btn btn--block" data-action="d-reset">%(icoon_refresh)s Opnieuw beginnen</button>
-      </div>
-    </section>
-    <section class="card" aria-labelledby="d-waarom-titel">
-      <div class="card__body">
-        <h2 id="d-waarom-titel" class="panel-title">%(icoon_info)s Waarom deze vragen?</h2>
-        <p class="small muted">Het model verbindt opgave, objecttype, eigenaar, procesfase,
-          rol en knelpunt aan het beslismoment dat voorligt. Pas daarna komen instrumenten
-          in beeld — dat is de volgorde die het Kompas voorstelt.</p>
-      </div>
-    </section>
-  </div>
-
-  <section class="card" aria-labelledby="d-intake-titel">
-    <div class="card__head">
-      <h2 id="d-intake-titel">Intake</h2>
-      <span class="small muted" style="margin-left:auto" id="d-voortgang" aria-live="polite"></span>
-    </div>
-    <div class="card__body">
-      <div class="d-stappen" id="d-stappenbalk"></div>
-      <div id="d-vraag"></div>
-      <div id="d-resultaat"></div>
-    </div>
-  </section>
-
-  <div class="stack">
-    <section class="card detailpanel" aria-labelledby="d-zij-titel" aria-live="polite">
-      <div class="card__head"><h2 id="d-zij-titel">Wat dit oplevert</h2></div>
-      <div class="card__body" id="d-zijpaneel"></div>
-    </section>
-  </div>
-</div>
-""" % {
-        "icoon_chat": icon("i-chat", 16),
-        "icoon_building": icon("i-building", 16),
-        "icoon_refresh": icon("i-refresh", 15, 1.8),
-        "icoon_info": icon("i-info", 16),
-    }
-
-    b.pagina("adviseur.html", "Adviseur",
-             "Vijf vragen over je situatie, en daarna het beslismoment dat voorligt met "
-             "de instrumenten die passen.",
-             hoofd, nav="adviseur", kruimels=[("Adviseur", None)],
-             scripts=["assets/kompas-model.js", "assets/model.js", "assets/adviseur.js"])
-
-
-
-
-# ====================================================================
-# Home en verantwoording
-# ====================================================================
-def bouw_home(b):
-    m = b.m
-    v1 = len([i for i in m.tab("instrument") if i.get("tonen_in_v1") != "nee"])
-
-    ingangen = [
-        ("i-route", "Waar sta je in het proces?",
-         "Welk besluit ligt er nu voor?",
-         "Negen rolclusters door twaalf fasen. Zoek het beslismoment dat voorligt en zie "
-         "wie aan tafel zit, welke informatie nodig is en waar het meestal misgaat.",
-         "routeplanner.html", "Naar de routeplanner"),
-        ("i-euro", "Wat wil je weten?",
-         "Wat kost niets doen?",
-         "Twaalf financiële vragen, gegroepeerd in thema's. Je weet wat je wilt weten, nog "
-         "niet welk instrument dat levert — hier ligt de brug.",
-         "vragen.html", "Naar de financiële vragen"),
-        ("i-grid", "Welk instrument helpt?",
-         "Welke subsidies zijn beschikbaar?",
-         "%d instrumenten, te filteren op opgave, rol, fase en beslismoment. Elk instrument "
-         "heeft een eigen pagina die vertelt of het bij jouw situatie past." % v1,
-         "instrumenten.html", "Naar de instrumenten"),
-    ]
-    ingangkaarten = "".join(
-        '<a class="ingang" href="%s"><span class="ingang__icoon">%s</span>'
-        '<span class="ingang__titel">%s</span>'
-        '<span class="ingang__vraag">%s</span>'
-        '<span class="ingang__tekst">%s</span>'
-        '<span class="ingang__meer">%s %s</span></a>'
-        % (esc(doel), icon(ico, 22, 1.7), esc(titel), esc(vraag), esc(tekst),
-           esc(meer), icon("i-arrow-right", 15, 1.9))
-        for ico, titel, vraag, tekst, doel, meer in ingangen)
-
-    cijfers = [
-        (len(m.tab("instrument")), "instrumenten"),
-        (len(m.tab("beslismoment")), "beslismomenten"),
-        (len(m.tab("rol")), "rollen"),
-        (len(b.fasen), "procesfasen"),
-        (len(m.tab("financiele_vraag")), "financiële vragen"),
-        (len(m.tab("opgave")), "opgaven"),
-    ]
-    cijferstrip = "".join(
-        '<div class="cijfer"><span class="cijfer__getal">%d</span>'
-        '<span class="cijfer__label">%s</span></div>' % (n, esc(label))
-        for n, label in cijfers)
-
-    hoofd = """
-<div class="viewhead">
-  <span class="viewhead__eyebrow">Verduurzaming Maatschappelijk Vastgoed</span>
-  <h1 class="viewhead__title">Het Financieel Vastgoedkompas</h1>
-  <p class="viewhead__sub">Een navigatie-instrument, geen kennisbank. Het Kompas brengt je
-    van je situatie naar het besluit dat voorligt, en pas daarna naar de instrumenten die
-    daarbij horen. Begin waar je zelf staat.</p>
-</div>
-
-<div class="ingangen" style="margin-bottom:32px">%(ingangen)s</div>
-
-<section class="card" style="margin-bottom:32px" aria-labelledby="adv-kop">
-  <div class="card__body" style="display:grid;grid-template-columns:minmax(0,1fr) auto;
-       gap:24px;align-items:center">
-    <div style="min-width:0">
-      <h2 id="adv-kop" style="margin-bottom:6px">Weet je nog niet waar je moet beginnen?</h2>
-      <p class="small muted" style="margin:0">Beantwoord vijf vragen over je opgave, je
-        vastgoed, je fase, je rol en waar je tegenaan loopt. De adviseur leidt je naar het
-        beslismoment dat voorligt en de instrumenten die passen — met de reden erbij.</p>
-    </div>
-    <a class="btn btn--primary" href="adviseur.html">%(icoon_chat)s Start de adviseur</a>
-  </div>
-</section>
-
-<div class="layout layout--2r" style="margin-bottom:32px">
-  <section class="card" aria-labelledby="wat-kop">
-    <div class="card__head">%(icoon_compass)s<h2 id="wat-kop">Hoe het Kompas denkt</h2></div>
-    <div class="card__body">
-      <p class="small">De route door het model loopt altijd dezelfde kant op:</p>
-      <div class="flow" style="margin:14px 0">
-        <div class="flow__stap"><span class="label">1. Je situatie</span>
-          <p>Opgave, vastgoed, eigenaar, fase en rol.</p></div>
-        <div class="flow__pijl">%(icoon_pijl)s</div>
-        <div class="flow__stap"><span class="label">2. Het besluit</span>
-          <p>Welk beslismoment voorligt, wie aan tafel zit en welke informatie je nodig hebt.</p></div>
-        <div class="flow__pijl">%(icoon_pijl)s</div>
-        <div class="flow__stap"><span class="label">3. Het instrument</span>
-          <p>Pas dán wat je kunt gebruiken, en waarom dat bij jou past.</p></div>
-      </div>
-      <p class="small muted">Die volgorde is het verschil met een lijst met regelingen.
-        Een instrument zonder besluit eromheen helpt niemand verder.</p>
-    </div>
-  </section>
-
-  <section class="card" aria-labelledby="stand-kop">
-    <div class="card__head">%(icoon_chart)s<h2 id="stand-kop">De stand van het model</h2></div>
-    <div class="card__body">
-      <div class="cijferstrip" style="grid-template-columns:repeat(2,minmax(0,1fr))">%(cijfers)s</div>
-      <p class="tiny muted" style="margin-top:14px">Datamodel %(versie)s van %(datum)s,
-        %(tabellen)d tabellen met %(records)d records.</p>
-      <a class="btn btn--block" style="margin-top:10px" href="verantwoording.html">
-        Wat is echt en wat is dummy? %(icoon_pijl_klein)s</a>
-    </div>
-  </section>
-</div>
-
-<div class="notice notice--purple" style="align-items:flex-start">%(icoon_info)s
-  <span><strong>Dit is een conceptprototype.</strong> De instrumentnamen, omschrijvingen,
-  bronnen en beheerders komen uit catalogus v0.1 en zijn echt. Alles wat ze verbindt — met
-  rollen, fasen, beslismomenten, opgaven en vragen — is dummy, bedoeld om de navigatie te
-  kunnen beoordelen. Het model is niet vastgesteld door het kernteam. Gebruik deze site om
-  te oordelen over de manier van navigeren, niet over de inhoud.</span>
-</div>
-""" % {
-        "ingangen": ingangkaarten,
-        "cijfers": cijferstrip,
-        "versie": esc(b.meta["versie"]),
-        "datum": esc(datum_nl(b.meta["datum"])),
-        "tabellen": len(m.data),
-        "records": sum(len(v) for v in m.data.values()),
-        "icoon_chat": icon("i-chat", 16, 1.8),
-        "icoon_compass": icon("i-compass", 17, 1.7),
-        "icoon_chart": icon("i-chart", 17, 1.7),
-        "icoon_info": icon("i-info", 17),
-        "icoon_pijl": icon("i-arrow-right", 18, 2),
-        "icoon_pijl_klein": icon("i-arrow-right", 15, 1.9),
-    }
-
-    b.pagina("index.html", "Home",
-             "Navigatie-instrument voor financiële besluitvorming rond maatschappelijk "
-             "vastgoed. Van je situatie naar het besluit dat voorligt.",
-             hoofd, nav="")
 
 
 def bouw_verantwoording(b):
     m = b.m
+    lw = b.longlist["_meta"]
 
-    # Wat echt is en wat dummy, per onderdeel.
-    echt = [
-        ("Instrumentnamen en omschrijvingen", "catalogus v0.1",
-         "De %d instrumenten, hun naam, korte omschrijving, doel, input en output."
-         % len(m.tab("instrument"))),
-        ("Bronnen", "catalogus v0.1",
-         "De %d bronverwijzingen, met brontype en de datum waarop ze geraadpleegd zijn."
-         % len(m.tab("bron"))),
-        ("Beheerders", "catalogus v0.1",
-         "Welke organisatie een instrument beheert (%d organisaties)." % len(m.tab("organisatie"))),
-        ("Openstelling", "catalogus v0.1, deels",
-         "Voor %d van de %d instrumenten staat een ronde of status in het model."
-         % (len({r["instrument_id"] for r in m.tab("openstelling")}), len(m.tab("instrument")))),
-    ]
-    dummy = [
-        ("Procesfasen en beslismomenten",
-         "De %d fasen en %d beslismomenten zijn een werkhypothese van het ontwerpteam, niet "
-         "vastgesteld." % (len(b.fasen), len(m.tab("beslismoment")))),
-        ("Rollen en rolclusters",
-         "De %d rollen in %d clusters, en wie bij welk besluit aan tafel zit (%d "
-         "betrokkenheden)." % (len(m.tab("rol")), len(m.tab("rolcluster")),
-                               len(m.tab("beslismoment_rol")))),
-        ("Alle koppelingen van instrumenten",
-         "Welke opgave, rol, fase, beslismoment, vraag, objecttype of eigenaartype bij een "
-         "instrument hoort: in totaal %d koppelingen, allemaal dummy."
-         % sum(len(m.tab(t)) for _, t, _ in KOPPELING)),
-        ("Effecten en voorwaarden",
-         "Wat een instrument met de businesscase doet (%d effecten) en onder welke "
-         "voorwaarden het geldt (%d voorwaarden)."
-         % (len(m.tab("instrument_effect")), len(m.tab("instrument_voorwaarde")))),
-        ("Informatiebehoeften, knelpunten en handelingsperspectieven",
-         "%d informatiebehoeften, %d knelpunten en %d handelingsperspectieven, plus hun "
-         "koppeling aan beslismomenten."
-         % (len(m.tab("informatiebehoefte")), len(m.tab("knelpunt")),
-            len(m.tab("handelingsperspectief")))),
-        ("Informatieoverdracht",
-         "De %d overdrachten tussen rollen, met formaat en overdrachtsrisico."
-         % len(m.tab("informatieoverdracht"))),
-        ("Kennisproducten",
-         "De %d kennisproducten zijn dummy-titels met voorbeeld-URL's."
-         % len(m.tab("kennisproduct"))),
-    ]
-
-    def lijst(items, soort):
+    def kaarten(items):
         return "".join(
             '<div class="detailkaart"><div class="detailkaart__kop">'
             '<span class="detailkaart__titel">%s</span>%s</div>'
             '<p class="muted">%s</p></div>'
-            % (esc(x[0]),
-               '<span class="detailkaart__meta">%s</span>' % esc(x[1]) if soort == "echt" else "",
-               esc(x[-1]))
-            for x in items)
+            % (esc(titel),
+               '<span class="detailkaart__meta">%s</span>' % esc(meta) if meta else "",
+               esc(tekst))
+            for titel, meta, tekst in items)
 
-    # Witte vlekken uit de kennisanalyse.
+    # -- de instrumenten --------------------------------------------
+    zonder_bron = lw.get("zonder_bronlink", 0)
+    zonder_uitvoerder = sum(1 for i in b.catalogus if not i.get("uitvoerder"))
+    instrumenten_kaarten = kaarten([
+        ("Wat erin staat", "%d instrumenten" % b.aantal_instrumenten,
+         "Naam, één regel omschrijving, categorie en subcategorie, bestuurslaag, financieel "
+         "thema, een inschatting van de zekerheid, en voor welk van de drie eigenaartypen "
+         "het instrument relevant is."),
+        ("Wat er niet in staat", "%d zonder bronlink" % zonder_bron,
+         "Geen enkel instrument heeft een bronlink. Voor %d van de %d ontbreekt ook de "
+         "uitvoerder. Er staan geen voorwaarden, bedragen, openstellingsdata of "
+         "aanvraagprocedures in."
+         % (zonder_uitvoerder, b.aantal_instrumenten)),
+        ("Hoe het is opgesteld", "niet online gecontroleerd",
+         "Op basis van vakkennis, in één keer opgeschreven. De opsteller geeft per "
+         "instrument zelf aan hoe zeker hij is dat het onder die naam bestaat en nog "
+         "actueel is. Dat is een inschatting, geen controle."),
+        ("Wat dat betekent", "status: te verifiëren",
+         "Elk instrument moet bij de bron worden nagekeken op naam, openstelling, doelgroep "
+         "en voorwaarden voordat het in een handboek of advies terechtkomt."),
+    ])
+
+    # -- de processen -----------------------------------------------
+    proces_kaarten = kaarten([
+        ("Procesfasen en beslismomenten", "werkhypothese",
+         "De %d fasen en %d beslismomenten zijn bedacht door het ontwerpteam om de cyclus "
+         "navigeerbaar te maken. Ze zijn niet vastgesteld door het kernteam."
+         % (len(b.fasen), len(m.tab("beslismoment")))),
+        ("Rollen en wie aan tafel zit", "%d betrokkenheden" % len(m.tab("beslismoment_rol")),
+         "De %d rollen in %d clusters, hun RACI-positie per besluit en hun "
+         "informatiebehoefte: allemaal dummy, bedoeld om het patroon te kunnen beoordelen."
+         % (len(m.tab("rol")), len(m.tab("rolcluster")))),
+        ("Knelpunten en handelingsperspectieven",
+         "%d en %d" % (len(m.tab("knelpunt")), len(m.tab("handelingsperspectief"))),
+         "Herkenbaar geformuleerd, maar verzonnen. Ze laten zien wélke soort informatie het "
+         "Kompas zou moeten dragen, niet wat er feitelijk speelt."),
+        ("Informatieoverdracht", "%d overdrachten" % len(m.tab("informatieoverdracht")),
+         "Wie levert wat aan wie, in welk formaat en met welk risico. Het rijkste deel van "
+         "het model, en volledig dummy."),
+    ])
+
+    # -- de witte vlekken -------------------------------------------
     per_type = {}
     for ka in m.tab("kennisanalyse"):
         per_type.setdefault(ka.get("analysetype", "overig"), []).append(ka)
     vlekken = []
     for soort in sorted(per_type):
-        vlekken.append('<p class="effect__categorie">%s (%d)</p>' % (esc(soort), len(per_type[soort])))
+        vlekken.append('<p class="effect__categorie">%s (%d)</p>'
+                       % (esc(soort), len(per_type[soort])))
         for ka in sorted(per_type[soort], key=lambda x: 0 if x.get("prioriteit") == "hoog" else 1):
             vlekken.append(
                 '<div class="detailkaart%s"><div class="detailkaart__kop">'
@@ -2474,49 +1199,99 @@ def bouw_verantwoording(b):
                    '<p><strong>Voorstel:</strong> %s</p>' % esc(ka["aanbevolen_actie"])
                    if ka.get("aanbevolen_actie") else ""))
 
-    # Tabellenoverzicht
+    # -- verdeling van de catalogus ---------------------------------
+    def verdeling(sleutel, titel):
+        telling = b.facetten[sleutel]
+        grootste = max(telling.values()) if telling else 1
+        rijen = "".join(
+            '<div style="margin-bottom:9px">'
+            '<div class="tiny" style="display:flex;justify-content:space-between;gap:10px">'
+            "<span>%s</span><span class=\"muted\">%d</span></div>"
+            '<div style="height:6px;border-radius:3px;background:var(--vmv-grey-100);margin-top:3px">'
+            '<div style="height:6px;border-radius:3px;background:var(--vmv-teal);width:%d%%"></div>'
+            "</div></div>"
+            % (esc(k), telling[k], round(telling[k] / grootste * 100))
+            for k in sorted(telling, key=lambda k: -telling[k]))
+        return ('<section class="card" aria-labelledby="v-%s"><div class="card__head">'
+                '<h2 id="v-%s">%s</h2></div><div class="card__body">%s</div></section>'
+                % (sleutel, sleutel, esc(titel), rijen))
+
+    # -- tabellen ---------------------------------------------------
     rijen = "".join(
         "<tr><td>%s</td><td>%s</td><td>%d</td></tr>"
         % (esc(naam_t), esc(DOMEIN.get(b.domein.get(naam_t, ""), "")), len(records))
         for naam_t, records in sorted(m.data.items()))
 
+    leeswijzer = "".join("<li>%s</li>" % esc(r) for r in lw.get("leeswijzer", [])[2:8])
+
     hoofd = """
 <div class="viewhead">
   <span class="viewhead__eyebrow">Verantwoording</span>
-  <h1 class="viewhead__title">Wat is echt en wat is dummy?</h1>
-  <p class="viewhead__sub">Deze site draait op datamodel %(versie)s van %(datum)s. Dat model
-    is concept: het is niet vastgesteld door het kernteam en mag niet als inhoud van het
-    Kompas worden gepubliceerd. Hieronder staat per onderdeel waar het vandaan komt.</p>
+  <h1 class="viewhead__title">Waar komt dit vandaan?</h1>
+  <p class="viewhead__sub">Deze site draait op twee bronnen die los van elkaar staan: een
+    <strong>longlist</strong> met %(aantal)d instrumenten, en een <strong>datamodel</strong>
+    met de processen eromheen. Allebei zijn ze concept. Hieronder staat per onderdeel wat
+    het is, wat het niet is, en wat je ermee kunt.</p>
+</div>
+
+<div class="verifieer">%(icoon_alert)s
+  <span><strong>Niets op deze site is vastgesteld.</strong> De instrumenten zijn niet
+  geverifieerd en hebben geen bronlink; de processen, rollen en beslismomenten zijn een
+  werkhypothese van het ontwerpteam. Gebruik de site om te oordelen over de manier van
+  navigeren, niet over de inhoud.</span>
 </div>
 
 <div class="layout layout--2r">
   <div>
-    <section class="blok" id="echt" aria-labelledby="echt-kop">
-      <div class="blok__kop">%(icoon_check)s<h2 id="echt-kop">Dit komt uit de catalogus</h2></div>
-      <p class="blok__uitleg">Verzameld en nagekeken voor catalogus v0.1. Je kunt deze
-        informatie gebruiken om te beoordelen of de bibliotheek compleet is.</p>
-      <div class="card"><div class="card__body">%(echt)s</div></div>
+    <section class="blok" id="instrumenten" aria-labelledby="i-kop">
+      <div class="blok__kop">%(icoon_grid)s<h2 id="i-kop">De instrumenten: de longlist</h2>
+        <span class="chip chip--warning">niet geverifieerd</span></div>
+      <p class="blok__uitleg">De catalogus komt uit één bestand: %(bron)s. Dit is wat de
+        opsteller er zelf over zegt.</p>
+      <div class="card"><div class="card__body">
+        <ul class="small" style="display:grid;gap:7px;margin:0 0 16px">%(leeswijzer)s</ul>
+        %(instrumenten)s
+      </div></div>
     </section>
 
-    <section class="blok" id="dummy" aria-labelledby="dummy-kop">
-      <div class="blok__kop">%(icoon_alert)s<h2 id="dummy-kop">Dit is dummy</h2></div>
-      <p class="blok__uitleg">Verzonnen om de navigatie te kunnen bouwen en testen. Het
-        patroon klopt — de inhoud niet. Neem hier niets uit over.</p>
-      <div class="card"><div class="card__body">%(dummy)s</div></div>
+    <section class="blok" id="processen" aria-labelledby="p-kop">
+      <div class="blok__kop">%(icoon_route)s<h2 id="p-kop">De processen: het datamodel</h2>
+        <span class="chip chip--purple">werkhypothese</span></div>
+      <p class="blok__uitleg">Datamodel %(versie)s van %(datum)s, %(tabellen)d tabellen met
+        %(records)d records. Het is niet vastgesteld door het kernteam.</p>
+      <div class="card"><div class="card__body">%(processen)s</div></div>
     </section>
 
-    <section class="blok" id="vlekken" aria-labelledby="vlekken-kop">
-      <div class="blok__kop">%(icoon_bulb)s<h2 id="vlekken-kop">Wat het model zelf nog mist</h2></div>
-      <p class="blok__uitleg">De kennisanalyse benoemt %(n_vlekken)d punten waar het beeld
-        nog niet compleet is. Dat is geen fout in deze site, maar de agenda voor v0.2.</p>
-      <div class="card"><div class="card__body">%(vlekken)s</div></div>
+    <section class="blok" id="gat" aria-labelledby="g-kop">
+      <div class="blok__kop">%(icoon_link)s<h2 id="g-kop">Wat nog niet gekoppeld is</h2></div>
+      <p class="blok__uitleg">Dit is de belangrijkste openstaande vraag, en we verbergen
+        hem niet achter een verzonnen koppeling.</p>
+      <div class="card"><div class="card__body">
+        <p class="small">De processen weten welke beslismomenten er zijn, wie daar aan tafel
+          zit en welke informatie daarvoor nodig is. De catalogus weet welke instrumenten er
+          bestaan. <strong>Tussen die twee ligt nog geen verbinding.</strong></p>
+        <p class="small">Een eerdere versie van het model legde die koppeling wél, maar voor
+          een andere, veel kleinere set van 77 instrumenten — waarvan er maar tien ook in
+          deze longlist staan. Die koppeling doortrekken naar %(aantal)d instrumenten is
+          handwerk dat inhoudelijke keuzes vraagt, geen klusje voor een script.</p>
+        <p class="small muted">Tot die er is, zegt de site op de plekken waar je een
+          koppeling zou verwachten dat hij er niet is. Dat is vervelender om te lezen dan een
+          lijstje, en een stuk bruikbaarder dan een verzonnen lijstje.</p>
+      </div></div>
     </section>
 
-    <section class="blok" id="tabellen" aria-labelledby="tab-kop">
-      <div class="blok__kop">%(icoon_grid)s<h2 id="tab-kop">De tabellen in deze site</h2></div>
-      <p class="blok__uitleg">%(n_tabellen)d van de 65 tabellen uit het model zitten in deze
-        site. De beheerdomeinen (validatie, wijzigingslog, reviewplanning, ontwikkelacties)
-        blijven eruit.</p>
+    <section class="blok" id="vlekken" aria-labelledby="w-kop">
+      <div class="blok__kop">%(icoon_bulb)s<h2 id="w-kop">Wat het model zelf nog mist</h2></div>
+      <p class="blok__uitleg">De kennisanalyse in het datamodel benoemt %(vlekken)d punten
+        waar het beeld nog niet compleet is. Dat is de agenda voor een volgende versie.</p>
+      <div class="card"><div class="card__body">%(vlekkenlijst)s</div></div>
+    </section>
+
+    <section class="blok" id="tabellen" aria-labelledby="t-kop">
+      <div class="blok__kop">%(icoon_layers)s<h2 id="t-kop">De tabellen van het datamodel</h2></div>
+      <p class="blok__uitleg">%(tabellen)d van de 65 tabellen zitten in deze site. De
+        beheerdomeinen en de instrumenttabellen blijven eruit: de catalogus komt immers uit
+        de longlist.</p>
       <div class="card"><div class="card__body"><div class="tabelwrap">
         <table class="datatabel">
           <thead><tr><th>Tabel</th><th>Domein</th><th>Records</th></tr></thead>
@@ -2531,55 +1306,58 @@ def bouw_verantwoording(b):
       <div class="card__head">%(icoon_help)s<h2 id="gebruik-kop">Wat kun je hiermee?</h2></div>
       <div class="card__body">
         <p class="small"><strong>Wel:</strong> beoordelen of de manier van navigeren klopt.
-          Vind je het beslismoment dat je zoekt? Staan de goede vragen op de goede plek?
-          Mis je een rol, een fase of een ingang?</p>
-        <p class="small"><strong>Niet:</strong> een instrument kiezen, een subsidie
-          aanvragen, of een raadsvoorstel onderbouwen. Daarvoor is de inhoud niet
-          vastgesteld en de koppeling niet gecontroleerd.</p>
+          Kom je uit bij het instrument dat je zoekt? Staan de goede vragen op de goede plek?
+          Mis je een categorie, een thema of een ingang?</p>
+        <p class="small"><strong>Niet:</strong> een instrument kiezen, een subsidie aanvragen
+          of een raadsvoorstel onderbouwen. Daarvoor is geen enkel instrument hier
+          gecontroleerd.</p>
       </div>
     </section>
+    %(verdeling_cat)s
+    %(verdeling_laag)s
     <section class="card" aria-labelledby="bouw-kop">
-      <div class="card__head">%(icoon_layers)s<h2 id="bouw-kop">Hoe dit gebouwd is</h2></div>
+      <div class="card__head">%(icoon_doc)s<h2 id="bouw-kop">Hoe dit gebouwd is</h2></div>
       <div class="card__body">
-        <p class="small muted">Deze site is uit het datamodel gegenereerd. Komt er een v0.2,
-          dan is het één commando: nieuwe data erin, site eruit. Alle %(n_verwijzingen)d
-          verwijzingen tussen de tabellen worden bij elke bouw gecontroleerd; een gebroken
-          verwijzing stopt de bouw in plaats van stilletjes een leeg paneel op te leveren.</p>
-        <p class="small muted">Eén bestand per pagina, geen framework, geen externe
-          bronnen. De site werkt vanaf een USB-stick zonder internet.</p>
-      </div>
-    </section>
-    <section class="card" aria-labelledby="eerder-kop">
-      <div class="card__head">%(icoon_doc)s<h2 id="eerder-kop">Eerdere versies</h2></div>
-      <div class="card__body">
-        <p class="small muted">Voor deze site waren er drie prototypes in één bestand: de
-          vijf archetypen, de drie navigatieconcepten en de datagedreven archetypen. Die
-          staan nog in dezelfde map en blijven ongewijzigd, zodat je kunt vergelijken.</p>
+        <p class="small muted">De site wordt uit de twee bronbestanden gegenereerd. Komt er
+          een nieuwe versie van de longlist of het model, dan is het één commando. Bij elke
+          bouw worden de aantallen uit de longlist vergeleken met het Overzicht-tabblad en
+          alle %(verwijzingen)d verwijzingen in het datamodel gecontroleerd; klopt er iets
+          niet, dan stopt de bouw in plaats van stilletjes een leeg paneel op te leveren.</p>
+        <p class="small muted">Geen framework, geen externe bronnen, lettertypen ingesloten.
+          De site werkt vanaf een USB-stick zonder internet.</p>
       </div>
     </section>
   </aside>
 </div>
 """ % {
+        "aantal": b.aantal_instrumenten,
+        "bron": esc(lw.get("bron", "de longlist")),
+        "leeswijzer": leeswijzer,
+        "instrumenten": instrumenten_kaarten,
+        "processen": proces_kaarten,
+        "vlekken": len(m.tab("kennisanalyse")),
+        "vlekkenlijst": "".join(vlekken),
         "versie": esc(b.meta["versie"]),
         "datum": esc(datum_nl(b.meta["datum"])),
-        "echt": lijst(echt, "echt"),
-        "dummy": lijst(dummy, "dummy"),
-        "vlekken": "".join(vlekken),
-        "n_vlekken": len(m.tab("kennisanalyse")),
-        "n_tabellen": len(m.data),
-        "n_verwijzingen": b.aantal_verwijzingen,
+        "tabellen": len(m.data),
+        "records": sum(len(v) for v in m.data.values()),
+        "verwijzingen": b.aantal_verwijzingen,
         "rijen": rijen,
-        "icoon_check": icon("i-shield", 17, 1.7),
-        "icoon_alert": icon("i-alert", 17, 1.7),
-        "icoon_bulb": icon("i-bulb", 17, 1.7),
+        "verdeling_cat": verdeling("categorie", "Instrumenten per categorie"),
+        "verdeling_laag": verdeling("bestuurslaag", "Instrumenten per bestuurslaag"),
+        "icoon_alert": icon("i-alert", 18, 1.8),
         "icoon_grid": icon("i-grid", 17, 1.7),
-        "icoon_help": icon("i-help", 17, 1.7),
+        "icoon_route": icon("i-route", 17, 1.7),
+        "icoon_link": icon("i-link", 17, 1.7),
+        "icoon_bulb": icon("i-bulb", 17, 1.7),
         "icoon_layers": icon("i-layers", 17, 1.7),
+        "icoon_help": icon("i-help", 17, 1.7),
         "icoon_doc": icon("i-doc", 17, 1.7),
     }
 
     b.pagina("verantwoording.html", "Verantwoording",
-             "Wat in deze site echt is en wat dummy, per onderdeel van het datamodel.",
+             "Waar de instrumenten en de processen op deze site vandaan komen, en wat "
+             "er wel en niet mee kan.",
              hoofd, nav="verantwoording", kruimels=[("Verantwoording", None)])
 
 
@@ -2590,6 +1368,460 @@ DOMEIN = {
 }
 
 
+
+
+# ====================================================================
+# Homepage
+# ====================================================================
+TEGELS = [
+    ("i-route", "processen.html", "processen", "Processen organiseren",
+     "Help mij bij het inzichtelijk krijgen welke processen er zijn om financiën "
+     "rondom verduurzaming vastgoed goed te organiseren.",
+     "Bekijk de processen"),
+    ("i-grid", "catalogus.html", "catalogus", "De instrumentencatalogus",
+     "Wil jij gewoon snel zoeken welk instrument je nodig hebt? Ga naar de catalogus "
+     "en filter op de juiste onderdelen zodat je het instrument vindt dat je zoekt.",
+     "Naar de catalogus"),
+    ("i-compass", "wegwijzer.html", "wegwijzer", "De financiële wegwijzer",
+     "Weet jij nog niet goed over welk financieel thema je vraag gaat of waar je hulp "
+     "bij kunt gebruiken? Door middel van slimme vragen aan de hand van financiële "
+     "thema's helpen we je inzicht te krijgen in je vraagstuk en reiken we (financiële) "
+     "instrumenten aan bij dat thema.",
+     "Start de wegwijzer"),
+    ("i-chat", "chatbot.html", "chatbot", "De AI-chatbot",
+     "Ga in gesprek met een AI-chatbot die je helpt om tot het juiste (financiële) "
+     "instrument te komen.",
+     "Bekijk de demo"),
+]
+
+
+def bouw_home(b):
+    m = b.m
+    feiten = [
+        "%d beslismomenten" % len(m.tab("beslismoment")),
+        "%d instrumenten" % b.aantal_instrumenten,
+        "%d financiële thema's" % len([t for t in b.facetten["thema"]
+                                        if not t.startswith("Buiten de 13")]),
+        "nog een demo",
+    ]
+
+    tegels = []
+    for n, (ico, doel, sleutel, titel, tekst, meer) in enumerate(TEGELS, start=1):
+        demo = sleutel == "chatbot"
+        tegels.append(
+            '<a class="tegel%s" href="%s">'
+            '<span class="tegel__kop"><span class="tegel__icoon">%s</span>'
+            '<span class="tegel__nummer" aria-hidden="true">%d</span></span>'
+            '<span class="tegel__titel">%s</span>'
+            '<p class="tegel__tekst">%s</p>'
+            '<span class="tegel__voet">%s<span class="tegel__meer">%s %s</span></span>'
+            "</a>"
+            % (" tegel--demo" if demo else "", esc(doel), icon(ico, 24, 1.7), n,
+               esc(titel), esc(tekst),
+               chip(feiten[n - 1], "demo" if demo else "teal"),
+               esc(meer), icon("i-arrow-right", 15, 1.9)))
+
+    hoofd = """
+<div class="viewhead">
+  <span class="viewhead__eyebrow">Verduurzaming Maatschappelijk Vastgoed</span>
+  <h1 class="viewhead__title">Het Financieel Vastgoedkompas</h1>
+  <div class="uitleg">
+    <p>Verduurzamen van maatschappelijk vastgoed loopt zelden vast op techniek. Het loopt
+      vast op geld: wie betaalt, uit welke pot, op welk moment in de begroting, en wie moet
+      daar ja tegen zeggen. Het Kompas is gemaakt om dat navigeerbaar te maken.</p>
+    <p>Het is een <strong>navigatie-instrument, geen kennisbank</strong>. Het brengt je van
+      je eigen vraag naar het besluit dat voorligt, en pas daarna naar de instrumenten die
+      daarbij horen. Kies hieronder waar je wilt beginnen.</p>
+  </div>
+</div>
+
+<div class="tegels" style="margin-bottom:32px">%(tegels)s</div>
+
+<div class="layout layout--2r">
+  <section class="card" aria-labelledby="wat-kop">
+    <div class="card__head">%(icoon_compass)s<h2 id="wat-kop">Hoe het Kompas denkt</h2></div>
+    <div class="card__body">
+      <div class="flow" style="margin-bottom:14px">
+        <div class="flow__stap"><span class="label">1. Je situatie</span>
+          <p>Waar je in het proces staat, en over welk financieel thema je vraag gaat.</p></div>
+        <div class="flow__pijl">%(icoon_pijl)s</div>
+        <div class="flow__stap"><span class="label">2. Het besluit</span>
+          <p>Welk beslismoment voorligt, wie aan tafel zit en welke informatie je nodig hebt.</p></div>
+        <div class="flow__pijl">%(icoon_pijl)s</div>
+        <div class="flow__stap"><span class="label">3. Het instrument</span>
+          <p>Pas dán wat je kunt gebruiken, en waarom dat bij jouw vraag past.</p></div>
+      </div>
+      <p class="small muted">Die volgorde is het verschil met een lijst met regelingen. Een
+        instrument zonder besluit eromheen helpt niemand verder.</p>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="stand-kop">
+    <div class="card__head">%(icoon_chart)s<h2 id="stand-kop">De stand van zaken</h2></div>
+    <div class="card__body">
+      <div class="cijferstrip" style="grid-template-columns:repeat(2,minmax(0,1fr))">%(cijfers)s</div>
+      <p class="tiny muted" style="margin-top:14px">De processen komen uit datamodel
+        %(versie)s, de instrumenten uit de longlist. Beide zijn concept.</p>
+      <a class="btn btn--block" style="margin-top:10px" href="verantwoording.html">
+        Wat is echt en wat is concept? %(icoon_pijl_klein)s</a>
+    </div>
+  </section>
+</div>
+
+<div class="verifieer" style="margin-top:24px">%(icoon_alert)s
+  <span><strong>Dit is een conceptprototype.</strong> De %(aantal)d instrumenten in de
+  catalogus zijn opgesteld op basis van vakkennis en nog niet geverifieerd; de processen,
+  rollen en beslismomenten zijn een werkhypothese en niet vastgesteld. Gebruik deze site om
+  te oordelen over de manier van navigeren, niet over de inhoud.</span>
+</div>
+""" % {
+        "tegels": "".join(tegels),
+        "cijfers": "".join(
+            '<div class="cijfer"><span class="cijfer__getal">%s</span>'
+            '<span class="cijfer__label">%s</span></div>' % (getal, esc(label))
+            for getal, label in [
+                (b.aantal_instrumenten, "instrumenten"),
+                (len(b.facetten["categorie"]), "categorieën"),
+                (len(m.tab("beslismoment")), "beslismomenten"),
+                (len(b.fasen), "procesfasen"),
+            ]),
+        "aantal": b.aantal_instrumenten,
+        "versie": esc(b.meta["versie"]),
+        "icoon_compass": icon("i-compass", 17, 1.7),
+        "icoon_chart": icon("i-chart", 17, 1.7),
+        "icoon_pijl": icon("i-arrow-right", 18, 2),
+        "icoon_pijl_klein": icon("i-arrow-right", 15, 1.9),
+        "icoon_alert": icon("i-alert", 18, 1.8),
+    }
+
+    b.pagina("index.html", "Home",
+             "Navigatie-instrument voor financiële besluitvorming rond de verduurzaming "
+             "van maatschappelijk vastgoed.",
+             hoofd, nav="")
+
+
+# ====================================================================
+# De financiële wegwijzer
+# ====================================================================
+# De dertien thema's van het projectplan, gebundeld tot vijf richtingen.
+# Deze bundeling is redactioneel: hij vertaalt de vraag zoals iemand hem
+# stelt naar het thema zoals het model hem noemt.
+RICHTINGEN = [
+    ("kosten", "i-chart", "Wat gaat het kosten, en wat levert het op?",
+     "Je wilt weten wat de opgave kost over de levensduur, wat uitstel kost, "
+     "of hoe varianten zich tot elkaar verhouden.",
+     ["TCO", "Investeringsopgave", "MKBA", "Indexatie"]),
+    ("betalen", "i-euro", "Hoe gaan we het betalen?",
+     "Je zoekt dekking: een subsidie, een lening, een fonds of een constructie "
+     "waarmee de investering rond komt.",
+     ["Subsidies", "Buiten de 13 thema's (financiering, constructies, overig)"]),
+    ("begroting", "i-doc", "Hoe verwerk ik het in de begroting?",
+     "Je vraag gaat over de gemeentelijke huishouding: activeren, afschrijven, "
+     "reserves en voorzieningen, het investeringsplan of de kadernota.",
+     ["Begroting", "MIP", "Reserve vs. voorziening", "Afschrijvingstermijnen",
+      "Voorzieningenbeleid", "Financiële werking gemeente"]),
+    ("huur", "i-building", "Wat vragen we aan de gebruiker van het pand?",
+     "Je vraag gaat over de huurprijs, de doorbelasting of de relatie met de "
+     "vereniging, school of instelling die het gebouw gebruikt.",
+     ["Kostprijsdekkende huur"]),
+    ("fiscaal", "i-scale", "Wat betekent dit fiscaal?",
+     "Je vraag gaat over btw, compensatie, vennootschapsbelasting of andere "
+     "heffingen die de businesscase raken.",
+     ["BTW/fiscaliteit"]),
+]
+
+
+def bouw_wegwijzer(b):
+    # Alleen richtingen waarvan de thema's ook echt in de catalogus staan.
+    aanwezig = set(b.facetten["thema"])
+    richtingen = []
+    for sleutel, ico, vraag, uitleg, themas in RICHTINGEN:
+        echt = [t for t in themas if t in aanwezig]
+        if not echt:
+            continue
+        richtingen.append({
+            "code": sleutel, "icoon": ico, "titel": vraag, "uitleg": uitleg,
+            "themas": echt,
+            "aantal": sum(b.facetten["thema"][t] for t in echt),
+        })
+    ontbrekend = aanwezig - {t for r in richtingen for t in r["themas"]}
+    if ontbrekend:
+        print("  waarschuwing: thema's zonder richting: %s" % ", ".join(sorted(ontbrekend)))
+
+    hoofd = """
+<div class="viewhead">
+  <span class="viewhead__eyebrow">De financiële wegwijzer</span>
+  <h1 class="viewhead__title">Waar gaat je vraag eigenlijk over?</h1>
+  <p class="viewhead__sub">Weet je nog niet goed over welk financieel thema je vraag gaat,
+    of waar je hulp bij kunt gebruiken? Een paar vragen brengen je naar het thema dat erbij
+    hoort, en daarna naar de instrumenten die bij dat thema horen.</p>
+</div>
+
+<div class="layout layout--3">
+  <div class="stack">
+    <section class="card" aria-labelledby="w-profiel-titel">
+      <div class="card__body">
+        <h2 id="w-profiel-titel" class="panel-title">%(icoon_pin)s Jouw vraag</h2>
+        <dl class="deflist" id="w-profiel"></dl>
+        <hr class="divider">
+        <button type="button" class="btn btn--block" data-action="w-reset">%(icoon_refresh)s Opnieuw beginnen</button>
+      </div>
+    </section>
+    <section class="card" aria-labelledby="w-waarom-titel">
+      <div class="card__body">
+        <h2 id="w-waarom-titel" class="panel-title">%(icoon_info)s Waarom deze vragen?</h2>
+        <p class="small muted">Het projectplan onderscheidt dertien financiële thema's. Die
+          termen gebruikt niemand als hij een vraag stelt. Deze wegwijzer vertaalt de vraag
+          zoals je hem stelt naar het thema zoals het model hem noemt — en laat zien welke
+          vertaalslag hij maakt.</p>
+      </div>
+    </section>
+  </div>
+
+  <section class="card" aria-labelledby="w-vraag-titel">
+    <div class="card__head">
+      <h2 id="w-vraag-titel">Wegwijzer</h2>
+      <span class="small muted" style="margin-left:auto" id="w-voortgang" aria-live="polite"></span>
+    </div>
+    <div class="card__body">
+      <div class="d-stappen" id="w-stappen"></div>
+      <div id="w-vraag"></div>
+      <div id="w-resultaat"></div>
+    </div>
+  </section>
+
+  <div class="stack">
+    <section class="card detailpanel" aria-labelledby="w-zij-titel" aria-live="polite">
+      <div class="card__head"><h2 id="w-zij-titel">Wat dit oplevert</h2></div>
+      <div class="card__body" id="w-zijpaneel"></div>
+    </section>
+  </div>
+</div>
+""" % {
+        "icoon_pin": icon("i-pin", 16),
+        "icoon_refresh": icon("i-refresh", 15, 1.8),
+        "icoon_info": icon("i-info", 16),
+    }
+
+    b.pagina("wegwijzer.html", "Wegwijzer",
+             "Een paar vragen brengen je naar het financiële thema waar je vraag over gaat, "
+             "en naar de instrumenten die daarbij horen.",
+             hoofd, nav="wegwijzer", kruimels=[("Wegwijzer", None)],
+             scripts=["assets/kompas-catalogus.js", "assets/wegwijzer.js"],
+             databloks=[("wegwijzerdata", {"richtingen": richtingen})])
+
+
+# ====================================================================
+# De AI-chatbot – demo
+# ====================================================================
+# Het gesprek is geschreven, niet gegenereerd. Het eindigt bij echte
+# instrumenten uit de catalogus; hun codes worden bij het bouwen
+# gecontroleerd, zodat de demo niet naar iets wijst dat niet bestaat.
+CHATGESPREK = [
+    ("bot", "Hoi. Vertel in je eigen woorden waar je tegenaan loopt — ik zoek uit "
+            "welk financieel instrument daarbij hoort."),
+    ("ik", "We willen de sporthal verduurzamen, maar er is geen budget voor in de begroting."),
+    ("bot", "Helder. Twee dingen bepalen wat er kan. Ten eerste: van wie is het pand? "
+            "En ten tweede: zit je al in een project, of nog in de verkenning?"),
+    ("ik", "Het pand is van een stichting die subsidie van ons krijgt. We zijn aan het verkennen."),
+    ("bot", "Dan val je onder <strong>eigenaar met subsidierelatie</strong>. Dat scheelt: een "
+            "deel van de gemeentelijke technieken valt af, maar er komen sportspecifieke "
+            "regelingen bij. Gaat je vraag over dekking vinden, of over hoe je het in de "
+            "begroting verwerkt?"),
+    ("ik", "Dekking vinden."),
+    ("bot", "Dan is je thema <strong>Subsidies</strong>. In de catalogus staan daar %(aantal)d "
+            "instrumenten onder die voor sportvastgoed relevant zijn. Deze zou ik eerst "
+            "bekijken:"),
+]
+
+# De instrumenten waar het gesprek op uitkomt.
+CHATINSTRUMENTEN = ["L-0057", "L-0058", "L-0062", "L-0061"]
+
+
+def bouw_chatbot(b):
+    op_code = {i["code"]: i for i in b.catalogus}
+    ontbreekt = [c for c in CHATINSTRUMENTEN if c not in op_code]
+    if ontbreekt:
+        sys.exit("FOUT: de chatbotdemo verwijst naar onbekende instrumenten: %s"
+                 % ", ".join(ontbreekt))
+
+    sport = [i for i in b.catalogus if i.get("subcategorie") == "Sport"]
+    gesprek = []
+    for wie, tekst in CHATGESPREK:
+        gesprek.append({"wie": wie, "tekst": tekst % {"aantal": len(sport)}})
+
+    instrumenten = [{
+        "code": c,
+        "naam": op_code[c]["naam"],
+        "omschrijving": op_code[c].get("omschrijving", ""),
+        "uitvoerder": op_code[c].get("uitvoerder", ""),
+    } for c in CHATINSTRUMENTEN]
+
+    hoofd = """
+<div class="viewhead">
+  <span class="viewhead__eyebrow">De AI-chatbot</span>
+  <h1 class="viewhead__title">Ga in gesprek over je vraagstuk</h1>
+  <p class="viewhead__sub">Een chatbot die je in gewone taal naar het juiste financiële
+    instrument brengt — je hoeft niet te weten hoe het model de dingen noemt.</p>
+</div>
+
+<div class="verifieer" style="border-color:#ddc9da;background:var(--vmv-purple-light)">
+  %(icoon_info)s
+  <span><strong>Dit is een demo, nog geen werkende chatbot.</strong> Er zit nog geen
+  taalmodel achter: het gesprek hieronder is geschreven. Het laat zien hoe het zou werken
+  en waar het op uit zou komen, zodat we eerst de vraag kunnen beantwoorden of we dit
+  willen — voordat er een API-sleutel, een server en kosten aan te pas komen.</span>
+</div>
+
+<div class="layout layout--2r">
+  <section class="card" aria-labelledby="chat-kop">
+    <div class="card__head">%(icoon_chat)s<h2 id="chat-kop">Voorbeeldgesprek</h2>
+      <span class="chip chip--demo" style="margin-left:auto">demo</span>
+    </div>
+    <div class="card__body">
+      <div class="chatvenster">
+        <div class="conversation" id="chat-verloop" aria-live="polite"></div>
+        <div class="chat-suggestie" id="chat-suggestie"></div>
+        <div class="chat-klaar" id="chat-klaar"></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="stack">
+    <section class="card" aria-labelledby="nodig-kop">
+      <div class="card__head">%(icoon_bulb)s<h2 id="nodig-kop">Wat is hiervoor nodig?</h2></div>
+      <div class="card__body">
+        <p class="small">Een echte chatbot kan niet op deze site draaien. Een statische site
+          kan geen sleutel bewaren zonder hem weg te geven aan iedere bezoeker. Er is dus
+          een kleine server bij nodig die de sleutel vasthoudt en het taalmodel aanroept.</p>
+        <hr class="divider">
+        <dl class="deflist">
+          <div><dt>Hosting</dt><dd>Een plek met serverfuncties, bijvoorbeeld Netlify of
+            Azure. De site verhuist dan van GitHub Pages.</dd></div>
+          <div><dt>Sleutel</dt><dd>Een API-sleutel bij een aanbieder van taalmodellen, die
+            op de server blijft en nooit in de pagina komt.</dd></div>
+          <div><dt>Kosten</dt><dd>Per gesprek, niet per maand. Een paar cent per vraag,
+            afhankelijk van het model en de lengte van het antwoord.</dd></div>
+          <div><dt>Inhoud</dt><dd>De catalogus als bron, zodat de bot alleen antwoorden geeft
+            die uit deze %(aantal)d instrumenten komen en niets verzint.</dd></div>
+          <div><dt>Gevolg</dt><dd>De offline versie werkt dan niet meer: zonder internet
+            geen gesprek.</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="alt-kop">
+      <div class="card__head">%(icoon_compass)s<h2 id="alt-kop">Kan het ook zonder?</h2></div>
+      <div class="card__body">
+        <p class="small muted">Ja. De <a href="wegwijzer.html">financiële wegwijzer</a> doet
+          hetzelfde werk met vaste vragen in plaats van vrije tekst: hij brengt je van je
+          vraag naar een thema en daarna naar instrumenten. Hij kost niets, werkt offline en
+          verzint nooit iets. Wat hij mist is dat je je vraag in je eigen woorden kunt
+          stellen.</p>
+      </div>
+    </section>
+  </div>
+</div>
+""" % {
+        "aantal": b.aantal_instrumenten,
+        "icoon_chat": icon("i-chat", 17, 1.7),
+        "icoon_info": icon("i-info", 18, 1.8),
+        "icoon_bulb": icon("i-bulb", 17, 1.7),
+        "icoon_compass": icon("i-compass", 17, 1.7),
+    }
+
+    b.pagina("chatbot.html", "AI-chatbot",
+             "Een uitgewerkte demo van een chatbot die naar het juiste financiële "
+             "instrument leidt. Nog geen werkend taalmodel.",
+             hoofd, nav="chatbot", kruimels=[("AI-chatbot", None)],
+             scripts=["assets/chatbot.js"],
+             databloks=[("chatdata", {"gesprek": gesprek, "instrumenten": instrumenten})])
+
+
+# ====================================================================
+# De keuzepagina op de root van de Pages-site
+# ====================================================================
+EERDERE_VERSIES = [
+    ("archetypen-vijf.html", "Vijf archetypen",
+     "De eerste verkenning: opgavekompas, instrumentenbibliotheek, routeplanner, "
+     "persoonlijke adviseur en financiële controlekamer naast elkaar.",
+     "september 2026"),
+    ("navigatieconcepten.html", "Drie navigatieconcepten",
+     "Routeplanner, metrokaart door rollen en beslismomentenkaart, met een gedeelde "
+     "context die tussen de drie meereist.",
+     "september 2026"),
+    ("archetypen-datamodel.html", "Archetypen op het datamodel",
+     "Dezelfde archetypen, maar gevuld uit het datamodel in plaats van met "
+     "hand-verzonnen voorbeelden.",
+     "oktober 2026"),
+]
+
+
+def bouw_keuzepagina(b):
+    """De voorpagina van de Pages-site.
+
+    GitHub Pages serveert hier vanaf de repo-root, en daar staan ook de drie
+    eerdere prototypes. Deze pagina wijst de weg in plaats van bezoekers op de
+    oudste versie te laten landen.
+    """
+    versies = "".join(
+        '<a class="linklist__btn" href="%s"><span>%s</span>'
+        '<span class="linklist__meta">%s · %s</span>'
+        '<span class="arrow">%s</span></a>'
+        % (esc(doel), esc(titel), esc(tekst), esc(wanneer), icon("i-arrow-right", 16, 1.8))
+        for doel, titel, tekst, wanneer in EERDERE_VERSIES)
+
+    hoofd = """
+<div class="viewhead">
+  <span class="viewhead__eyebrow">Verduurzaming Maatschappelijk Vastgoed</span>
+  <h1 class="viewhead__title">Financieel Vastgoedkompas</h1>
+  <p class="viewhead__sub">Een werkplaats met prototypes van het Kompas. De huidige versie
+    staat hieronder; daaronder staan de eerdere, die onveranderd blijven zodat je kunt
+    vergelijken hoe het idee zich ontwikkeld heeft.</p>
+</div>
+
+<a class="tegel" href="site/index.html" style="margin-bottom:28px">
+  <span class="tegel__kop"><span class="tegel__icoon">%(icoon_compass)s</span>
+    <span class="chip chip--teal" style="margin-left:auto">huidige versie</span></span>
+  <span class="tegel__titel">Het Financieel Vastgoedkompas</span>
+  <p class="tegel__tekst">Vier ingangen: de processen rond financiële besluitvorming, een
+    catalogus van %(aantal)d instrumenten, een financiële wegwijzer langs de thema's, en een
+    demo van een AI-chatbot.</p>
+  <span class="tegel__voet"><span class="tegel__meer">Open de site %(icoon_pijl)s</span></span>
+</a>
+
+<section class="card" aria-labelledby="eerder-kop">
+  <div class="card__head">%(icoon_doc)s<h2 id="eerder-kop">Eerdere versies</h2></div>
+  <div class="card__body">
+    <div class="linklist">%(versies)s</div>
+    <p class="tiny muted" style="margin-top:12px">Elk van deze prototypes is één
+      zelfstandig HTML-bestand dat ook zonder internet werkt. Ze zijn bevroren: ze
+      veranderen niet meer mee met de huidige versie.</p>
+  </div>
+</section>
+
+<div class="verifieer" style="margin-top:24px">%(icoon_alert)s
+  <span><strong>Conceptprototypes.</strong> De inhoud is deels verzonnen en deels nog niet
+  geverifieerd, en het onderliggende model is niet vastgesteld. Bedoeld om de manier van
+  navigeren te beoordelen, niet om beslissingen op te baseren.</span>
+</div>
+""" % {
+        "aantal": b.aantal_instrumenten,
+        "versies": versies,
+        "icoon_compass": icon("i-compass", 24, 1.7),
+        "icoon_doc": icon("i-doc", 17, 1.7),
+        "icoon_pijl": icon("i-arrow-right", 15, 1.9),
+        "icoon_alert": icon("i-alert", 18, 1.8),
+    }
+
+    # Deze pagina staat náást site/, dus de assets zitten één map dieper
+    # en de hoofdnavigatie wijst de site in.
+    b.pagina("index.html", "Financieel Vastgoedkompas",
+             "Prototypes van het Financieel Vastgoedkompas, gebouwd binnen het programma "
+             "Verduurzaming Maatschappelijk Vastgoed.",
+             hoofd, nav="", basis="site/", wortel=True)
+
+
 # ====================================================================
 # Linkcontrole: een multipaginasite faalt vooral op doodlopende links
 # ====================================================================
@@ -2597,7 +1829,7 @@ LINKPAT = re.compile(r'(?:href|src)="([^"]+)"')
 
 # Pagina's waar het anker door JavaScript wordt afgehandeld in plaats van
 # naar een element te wijzen.
-DYNAMISCHE_ANKERS = {"routeplanner.html"}
+DYNAMISCHE_ANKERS = {"processen.html"}
 
 
 def controleer_links():
@@ -2684,25 +1916,24 @@ def main():
     model = K.Model(data)
     domein = {t: ruw["tabellen"][t].get("domein", "")
               for t in data if t in ruw["tabellen"]}
-    b = Bouwer(model, ruw["_meta"], domein, gecontroleerd)
+    longlist = K.lees_longlist()
+    print("catalogus   : %d instrumenten uit %s"
+          % (len(longlist["instrumenten"]), longlist["_meta"]["bron"]))
+    b = Bouwer(model, ruw["_meta"], longlist, domein, gecontroleerd)
     b.bereken()
 
     # Data-assets eerst: de pagina's verwijzen ernaar.
-    for naam, inhoud in [("kompas-namen.js", bouw_namen_js(b)),
-                         ("kompas-index.js", bouw_index_js(b)),
+    for naam, inhoud in [("kompas-fonts.css", bouw_fonts_css()),
+                         ("kompas-namen.js", bouw_namen_js(b)),
+                         ("kompas-catalogus.js", bouw_catalogus_js(b)),
                          ("kompas-model.js", bouw_model_js(b))]:
         with open(os.path.join(ASSETS, naam), "w", encoding="utf-8") as fh:
             fh.write(inhoud)
         print("asset       : %-18s %6.1f kB" % (naam, len(inhoud.encode()) / 1024))
 
     # Pagina's
-    bouw_instrumenten_index(b)
-    for i in model.tab("instrument"):
-        Instrumentpagina(b, i["instrument_code"]).bouw()
     for code in [x["beslismoment_code"] for x in model.tab("beslismoment")]:
         Beslismomentpagina(b, code).bouw()
-    for code in [x["vraag_code"] for x in model.tab("financiele_vraag")]:
-        Vraagpagina(b, code).bouw()
     for maker in PAGINAMAKERS:
         maker(b)
 
@@ -2723,9 +1954,9 @@ def main():
     return 0
 
 
-PAGINAMAKERS = [bouw_beslismomenten_index, bouw_vragen_index,
-                bouw_routeplanner, bouw_adviseur,
-                bouw_home, bouw_verantwoording]
+PAGINAMAKERS = [bouw_home, bouw_processen, bouw_catalogus, bouw_wegwijzer,
+                bouw_chatbot, bouw_beslismomenten_index, bouw_verantwoording,
+                bouw_keuzepagina]
 
 
 if __name__ == "__main__":
