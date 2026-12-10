@@ -169,8 +169,10 @@ class Bouwer:
                .replace("\\", "\\\\").replace("</", "<\\/"))
             for naam, data in databloks)
 
+        MERK = "Financieel Vastgoedkompas"
+        volledig = titel if titel == MERK else "%s · %s" % (titel, MERK)
         return self.schrijf(pad, PAGINA % {
-            "titel": esc(titel),
+            "titel": esc(volledig),
             "bodyattr": bodyattr,
             "beschrijving": esc(beschrijving),
             "b": b,
@@ -250,7 +252,7 @@ PAGINA = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>%(titel)s · Financieel Vastgoedkompas</title>
+<title>%(titel)s</title>
 <meta name="description" content="%(beschrijving)s">
 <meta name="robots" content="noindex, nofollow">
 <link rel="stylesheet" href="%(b)sassets/kompas-fonts.css">
