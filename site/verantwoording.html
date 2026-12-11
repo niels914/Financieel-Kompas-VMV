@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Verantwoording · Financieel Vastgoedkompas</title>
-<meta name="description" content="Waar de instrumenten en de processen op deze site vandaan komen, en wat er wel en niet mee kan.">
+<meta name="description" content="Waar de inhoud van het Financieel Vastgoedkompas vandaan komt, welke keuzes redactioneel zijn en wat er nog niet klopt.">
 <meta name="robots" content="noindex, nofollow">
 <link rel="stylesheet" href="assets/kompas-fonts.css">
 <link rel="stylesheet" href="assets/kompas.css">
@@ -16,53 +16,15 @@
   <defs>
     <g id="i-compass"><circle cx="12" cy="12" r="9"/><path d="M15.6 8.4 13.8 13.8 8.4 15.6l1.8-5.4z"/></g>
     <g id="i-info"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></g>
-    <g id="i-map"><path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5v-13L15 7z"/><path d="M9 4v13M15 7v12.5"/></g>
-    <g id="i-book"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H19v14H5.5A1.5 1.5 0 0 0 4 19.5z"/><path d="M4 19.5A1.5 1.5 0 0 1 5.5 18H19v2H5.5A1.5 1.5 0 0 1 4 19.5z"/></g>
-    <g id="i-route"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 6H14a3.5 3.5 0 0 1 0 7h-4a3.5 3.5 0 0 0 0 5h5.5"/></g>
-    <g id="i-chat"><path d="M20 15a2 2 0 0 1-2 2H8l-4 3V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 12.5h5"/></g>
-    <g id="i-dashboard"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></g>
     <g id="i-close"><path d="M6 6l12 12M18 6 6 18"/></g>
     <g id="i-arrow-right"><path d="M4 12h15M13 6l6 6-6 6"/></g>
-    <g id="i-chevron-down"><path d="m6 9 6 6 6-6"/></g>
     <g id="i-check"><path d="m5 12.5 4.5 4.5L19 7"/></g>
     <g id="i-search"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 4 4"/></g>
-    <g id="i-filter"><path d="M4 6h16M7 12h10M10 18h4"/></g>
-    <g id="i-building"><path d="M4 20V7l7-3 7 3v13"/><path d="M2 20h20M9 20v-4h4v4M8 9h.01M12 9h.01M16 9h.01M8 12.5h.01M12 12.5h.01M16 12.5h.01"/></g>
-    <g id="i-euro"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5a4 4 0 0 0-6.2 1.2 5 5 0 0 0 0 4.6 4 4 0 0 0 6.2 1.2M7.5 11h5M7.5 13.5h5"/></g>
-    <g id="i-leaf"><path d="M5 19c0-8 5-13 14-13 0 8-4.5 12-9 12-2.5 0-5 .5-5 1z"/><path d="M9 15c1.5-3 4-5.5 7-7"/></g>
-    <g id="i-chart"><path d="M4 20V4M4 20h16"/><path d="M8 16v-4M12 16V8M16 16v-6"/></g>
-    <g id="i-calendar"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></g>
-    <g id="i-users"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M16 6.2a3 3 0 0 1 0 5.6M17.5 19a5.6 5.6 0 0 0-2-4"/></g>
     <g id="i-alert"><path d="M12 4.5 21 19.5H3z"/><path d="M12 10v4M12 16.8h.01"/></g>
-    <g id="i-flag"><path d="M6 21V4M6 4h11l-2 3.5L17 11H6"/></g>
-    <g id="i-target"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".6" fill="currentColor"/></g>
-    <g id="i-layers"><path d="M12 4 3.5 8.5 12 13l8.5-4.5z"/><path d="m3.5 13.5 8.5 4.5 8.5-4.5"/></g>
     <g id="i-copy"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 5.5A2 2 0 0 0 13.5 4h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 1.5 1.9"/></g>
     <g id="i-trash"><path d="M4.5 7h15M9.5 7V5h5v2M6.5 7l1 12.5h9L17.5 7"/></g>
-    <g id="i-external"><path d="M14 4h6v6M20 4l-8.5 8.5"/><path d="M18 14v5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 19V8a1.5 1.5 0 0 1 1.5-1.5h5"/></g>
-    <g id="i-swap"><path d="M7 5 4 8l3 3M4 8h14M17 19l3-3-3-3M20 16H6"/></g>
-    <g id="i-refresh"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></g>
-    <g id="i-doc"><path d="M6 3.5h7L18.5 9v11.5h-13z"/><path d="M13 3.5V9h5.5M8.5 13h7M8.5 16.5h5"/></g>
-    <g id="i-scale"><path d="M12 4v16M7 20h10M5 8h14M5 8l-2.5 5h5zM19 8l2.5 5h-5z"/><circle cx="12" cy="4.5" r="1"/></g>
-    <g id="i-bulb"><path d="M9 17h6M10 20h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9V15h7v-1.1A6 6 0 0 0 12 3z"/></g>
-    <g id="i-grid"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></g>
-    <g id="i-pin"><path d="M12 21s7-6.3 7-11a7 7 0 1 0-14 0c0 4.7 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></g>
-    <g id="i-arrow-left"><path d="M20 12H5M11 6l-6 6 6 6"/></g>
-    <g id="i-arrow-down"><path d="M12 4v15M6 13l6 6 6-6"/></g>
-    <g id="i-arrow-up"><path d="M12 20V5M6 11l6-6 6 6"/></g>
-    <g id="i-minus"><path d="M5 12h14"/></g>
-    <g id="i-plus"><path d="M12 5v14M5 12h14"/></g>
     <g id="i-home"><path d="M4 10.5 12 4l8 6.5V20H4z"/><path d="M9.5 20v-6h5v6"/></g>
-    <g id="i-printer"><path d="M7 9V4h10v5"/><rect x="4" y="9" width="16" height="7" rx="1.5"/><path d="M7 16h10v4H7z"/></g>
     <g id="i-bookmark"><path d="M7 4h10v16l-5-4-5 4z"/></g>
-    <g id="i-help"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.9-.9 1.5v.4M12 16.8h.01"/></g>
-    <g id="i-link"><path d="M10.5 13.5a3.5 3.5 0 0 0 5 0l3-3a3.5 3.5 0 0 0-5-5l-1.5 1.5"/><path d="M13.5 10.5a3.5 3.5 0 0 0-5 0l-3 3a3.5 3.5 0 0 0 5 5L12 17"/></g>
-    <g id="i-clock"><circle cx="12" cy="12" r="9"/><path d="M12 7v5.2l3.4 2"/></g>
-    <g id="i-shield"><path d="M12 3.5 19 6v6c0 4.3-3 7.4-7 8.5-4-1.1-7-4.2-7-8.5V6z"/><path d="m9 12 2 2 4-4.2"/></g>
-    <g id="i-list"><path d="M8 7h12M8 12h12M8 17h12M4 7h.01M4 12h.01M4 17h.01"/></g>
-    <g id="i-lock"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></g>
-    <g id="i-mail"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4 7 8 6 8-6"/></g>
-    <g id="i-sliders"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></g>
   </defs>
 </svg>
 
@@ -90,119 +52,157 @@
 
 <div class="conceptbar"><div class="conceptbar__inner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-info"/></svg><span>Conceptprototype – bedoeld voor dialoog, niet voor besluitvorming. De instrumenten zijn nog niet geverifieerd.</span></div></div>
 
-<nav class="sitenav" aria-label="Hoofdnavigatie"><div class="sitenav__inner"><a class="sitenav__link" href="index.html">Home</a><a class="sitenav__link" href="processen.html">Processen</a><a class="sitenav__link" href="catalogus.html">Catalogus</a><a class="sitenav__link" href="wegwijzer.html">Wegwijzer</a><a class="sitenav__link" href="chatbot.html">AI-chatbot</a><a class="sitenav__link" href="verantwoording.html" aria-current="page">Verantwoording</a></div></nav>
+<nav class="sitenav" aria-label="Hoofdnavigatie"><div class="sitenav__inner"><a class="sitenav__link" href="index.html">Home</a><a class="sitenav__link" href="processen.html">Processen</a><a class="sitenav__link" href="rollen.html">Rollen</a><a class="sitenav__link" href="catalogus.html">Catalogus</a><a class="sitenav__link" href="wegwijzer.html">Wegwijzer</a><a class="sitenav__link" href="chatbot.html">AI-chatbot</a><a class="sitenav__link" href="verantwoording.html" aria-current="page">Verantwoording</a></div></nav>
 
 <nav class="kruimel" aria-label="Kruimelspoor"><div class="kruimel__inner"><a href="index.html"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-home"/></svg> Kompas</a><span class="kruimel__scheiding" aria-hidden="true">›</span><span aria-current="page">Verantwoording</span></div></nav>
 
 
-
+<nav class="subnav" id="subnav" aria-label="Op deze pagina"><div class="subnav__inner"><a class="subnav__link" href="#bronnen">De bronnen</a><a class="subnav__link" href="#vertaling">De vertaaltabel</a><a class="subnav__link" href="#gaten">Wat er niet uitkomt</a><a class="subnav__link" href="#niet">Niet gebruikt</a><a class="subnav__link" href="#eigenaartype">Eigen keuzes</a><a class="subnav__link" href="#leeswijzer">Leeswijzer</a><a class="subnav__link" href="#gemaakt">Hoe gemaakt</a></div></nav>
 
 <main class="shell" id="hoofdinhoud" tabindex="-1">
 
 <div class="viewhead">
   <span class="viewhead__eyebrow">Verantwoording</span>
-  <h1 class="viewhead__title">Waar komt dit vandaan?</h1>
-  <p class="viewhead__sub">Deze site draait op twee bronnen die los van elkaar staan: een
-    <strong>longlist</strong> met 628 instrumenten, en een <strong>datamodel</strong>
-    met de processen eromheen. Allebei zijn ze concept. Hieronder staat per onderdeel wat
-    het is, wat het niet is, en wat je ermee kunt.</p>
+  <h1 class="viewhead__title">Waar komt dit vandaan, en wat klopt er nog niet?</h1>
+  <p class="viewhead__sub">Deze site is een conceptprototype. Hij is gemaakt om te
+    oordelen over de manier van navigeren, niet om beslissingen op te baseren. Hieronder
+    staat per onderdeel welke bron eronder ligt, wat die bron wel en niet zegt, en welke
+    keuzes wij er zelf bovenop hebben gemaakt.</p>
 </div>
 
 <div class="verifieer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-alert"/></svg>
-  <span><strong>Niets op deze site is vastgesteld.</strong> De instrumenten zijn niet
-  geverifieerd en hebben geen bronlink; de processen, rollen en beslismomenten zijn een
-  werkhypothese van het ontwerpteam. Gebruik de site om te oordelen over de manier van
-  navigeren, niet over de inhoud.</span>
+  <span><strong>Niets op deze site is vastgesteld.</strong> De instrumenten uit de
+  longlist zijn niet geverifieerd, het financiële proces is een concept dat nog getoetst
+  moet worden, en de koppeling tussen de thema's en de catalogus is redactioneel.
+  Controleer alles bij de bron voordat je er iets op baseert.</span>
 </div>
 
-<div class="layout layout--2r">
-  <div>
-    <section class="blok" id="instrumenten" aria-labelledby="i-kop">
-      <div class="blok__kop"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-grid"/></svg><h2 id="i-kop">De instrumenten: de longlist</h2>
-        <span class="chip chip--warning">niet geverifieerd</span></div>
-      <p class="blok__uitleg">De catalogus komt uit één bestand: Longlist_instrumenten_CONCEPT_v0.1.xlsx. Dit is wat de
-        opsteller er zelf over zegt.</p>
-      <div class="card"><div class="card__body">
-        <ul class="small" style="display:grid;gap:7px;margin:0 0 16px"><li>Regelingen wijzigen, sluiten of krijgen een nieuwe naam. Controleer naam, openstelling, doelgroep en voorwaarden bij de bron voordat een instrument in het handboek komt.</li><li>Afbakening: breed. Naast regelingen en financieringsvormen ook boekhoudkundige keuzes, fiscale faciliteiten, contractvormen, rekenmethoden, beleidskaders en wettelijke verplichtingen die de opgave bepalen.</li><li>Reikwijdte: EU, Rijk, provincie en regio. Gemeentelijke instrumenten zijn generiek opgenomen (type instrument), niet per gemeente.</li><li>Kolommen</li><li>Bestuurslaag: niveau waarop het instrument wordt vastgesteld of uitgevoerd. &quot;Privaat&quot; = fondsen, banken, markt en eigen keuzes van niet-gemeentelijke eigenaren.</li><li>Gemeente / Met subsidierelatie / Zonder subsidierelatie: de drie eigenaartypen uit het projectplan. Een x betekent dat het instrument voor dat type relevant is; dit is een inschatting.</li></ul>
-        <div class="detailkaart"><div class="detailkaart__kop"><span class="detailkaart__titel">Wat erin staat</span><span class="detailkaart__meta">628 instrumenten</span></div><p class="muted">Naam, één regel omschrijving, categorie en subcategorie, bestuurslaag, financieel thema, een inschatting van de zekerheid, en voor welk van de drie eigenaartypen het instrument relevant is.</p></div><div class="detailkaart"><div class="detailkaart__kop"><span class="detailkaart__titel">Wat er niet in staat</span><span class="detailkaart__meta">628 zonder bronlink</span></div><p class="muted">Geen enkel instrument heeft een bronlink. Voor 208 van de 628 ontbreekt ook de uitvoerder. Er staan geen voorwaarden, bedragen, openstellingsdata of aanvraagprocedures in.</p></div><div class="detailkaart"><div class="detailkaart__kop"><span class="detailkaart__titel">Hoe het is opgesteld</span><span class="detailkaart__meta">niet online gecontroleerd</span></div><p class="muted">Op basis van vakkennis, in één keer opgeschreven. De opsteller geeft per instrument zelf aan hoe zeker hij is dat het onder die naam bestaat en nog actueel is. Dat is een inschatting, geen controle.</p></div><div class="detailkaart"><div class="detailkaart__kop"><span class="detailkaart__titel">Wat dat betekent</span><span class="detailkaart__meta">status: te verifiëren</span></div><p class="muted">Elk instrument moet bij de bron worden nagekeken op naam, openstelling, doelgroep en voorwaarden voordat het in een handboek of advies terechtkomt.</p></div>
-      </div></div>
-    </section>
+<div class="cijferstrip" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:24px"><div class="cijfer"><span class="cijfer__getal">665</span><span class="cijfer__label">instrumenten</span></div><div class="cijfer"><span class="cijfer__getal">37</span><span class="cijfer__label">met bronlink</span></div><div class="cijfer"><span class="cijfer__getal">24</span><span class="cijfer__label">subthema&#x27;s</span></div><div class="cijfer"><span class="cijfer__getal">15</span><span class="cijfer__label">rollen</span></div></div>
 
-    <section class="blok" id="processen" aria-labelledby="p-kop">
-      <div class="blok__kop"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-route"/></svg><h2 id="p-kop">De processen: het datamodel</h2>
-        <span class="chip chip--purple">werkhypothese</span></div>
-      <p class="blok__uitleg">Datamodel v0.1 van 3 oktober 2026, 60 tabellen met
-        2286 records. Het is niet vastgesteld door het kernteam.</p>
-      <div class="card"><div class="card__body"><div class="detailkaart"><div class="detailkaart__kop"><span class="detailkaart__titel">Procesfasen en beslismomenten</span><span class="detailkaart__meta">werkhypothese</span></div><p class="muted">De 12 fasen en 16 beslismomenten zijn bedacht door het ontwerpteam om de cyclus navigeerbaar te maken. Ze zijn niet vastgesteld door het kernteam.</p></div><div class="detailkaart"><div class="detailkaart__kop"><span class="detailkaart__titel">Rollen en wie aan tafel zit</span><span class="detailkaart__meta">64 betrokkenheden</span></div><p class="muted">De 22 rollen in 9 clusters, hun RACI-positie per besluit en hun informatiebehoefte: allemaal dummy, bedoeld om het patroon te kunnen beoordelen.</p></div><div class="detailkaart"><div class="detailkaart__kop"><span class="detailkaart__titel">Knelpunten en handelingsperspectieven</span><span class="detailkaart__meta">8 en 10</span></div><p class="muted">Herkenbaar geformuleerd, maar verzonnen. Ze laten zien wélke soort informatie het Kompas zou moeten dragen, niet wat er feitelijk speelt.</p></div><div class="detailkaart"><div class="detailkaart__kop"><span class="detailkaart__titel">Informatieoverdracht</span><span class="detailkaart__meta">11 overdrachten</span></div><p class="muted">Wie levert wat aan wie, in welk formaat en met welk risico. Het rijkste deel van het model, en volledig dummy.</p></div></div></div>
-    </section>
+<section class="blok" id="bronnen" aria-labelledby="b-kop">
+  <div class="blok__kop"><h2 id="b-kop">De vier bronnen</h2></div>
+  <p class="blok__uitleg">Alles op deze site komt uit een van deze vier. Er is geen
+    inhoud die wij zelf hebben bedacht, behalve de vertaaltabel verderop en de vormgeving
+    van de schema's.</p>
+  <div class="card"><div class="card__body"><div class="tabelwrap">
+    <table class="datatabel lltabel">
+      <thead><tr><th scope="col">Bron</th><th scope="col">Bestand of uitgave</th>
+        <th scope="col">Wat eruit komt</th><th scope="col">Status</th>
+        <th scope="col">Inleesscript</th></tr></thead>
+      <tbody><tr><th scope="row">Longlist instrumenten</th><td>Longlist_instrumenten_CONCEPT_v0.1.xlsx</td><td>628 instrumenten in de catalogus</td><td>Concept. Opgesteld op basis van vakkennis, niet online gecontroleerd; elk instrument heeft de status ‘te verifiëren’ en geen bronlink.</td><td><code>scripts/lees-longlist.py</code></td></tr><tr><th scope="row">Navigatiemodel Maatschappelijk Vastgoed</th><td>Navigatiemodel_Maatschappelijk_Vastgoed_Werkversie_7_december_2026.xlsx</td><td>8 hoofdthema&#x27;s, 24 subthema&#x27;s en 37 instrumenten met officiële bronlink</td><td>Werkversie 7 december 2026. De structuur is kolom E van het tabblad &#x27;varianten&#x27;. De bronlinks zijn overgenomen uit de werkversie en niet opnieuw gecontroleerd.</td><td><code>scripts/lees-navigatiemodel.py</code></td></tr><tr><th scope="row">Rollen in de verduurzaming van maatschappelijk vastgoed</th><td>Nanette Bijleveld, VMV / TwynstraGudde, 31 oktober 2026, versie 1</td><td>15 rollen en de cyclus van 7 stappen</td><td>Vastgestelde publicatie binnen het programma VMV. Bouwt voort op &#x27;Rollen in vastgoedmanagement&#x27; van Bouwstenen voor Sociaal (2017); drie rollen gericht op verduurzaming zijn toegevoegd en de bestaande rollen zijn aangescherpt.</td><td><code>scripts/lees-rollen.py</code></td></tr><tr><th scope="row">Financiële en juridische randvoorwaarden</th><td>Leerlab ‘Versneld van plan naar uitvoering’, versie 0.1, 10 december 2026</td><td>Het financiële proces op de pagina Processen, 22 schema&#x27;s</td><td>Nog niet vastgesteld: een concept dat nog getoetst moet worden onder gemeenten en experts.</td><td><code>scripts/leerlab.py</code></td></tr></tbody>
+    </table>
+  </div></div></div>
+</section>
 
-    <section class="blok" id="gat" aria-labelledby="g-kop">
-      <div class="blok__kop"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-link"/></svg><h2 id="g-kop">Wat nog niet gekoppeld is</h2></div>
-      <p class="blok__uitleg">Dit is de belangrijkste openstaande vraag, en we verbergen
-        hem niet achter een verzonnen koppeling.</p>
-      <div class="card"><div class="card__body">
-        <p class="small">De processen weten welke beslismomenten er zijn, wie daar aan tafel
-          zit en welke informatie daarvoor nodig is. De catalogus weet welke instrumenten er
-          bestaan. <strong>Tussen die twee ligt nog geen verbinding.</strong></p>
-        <p class="small">Een eerdere versie van het model legde die koppeling wél, maar voor
-          een andere, veel kleinere set van 77 instrumenten — waarvan er maar tien ook in
-          deze longlist staan. Die koppeling doortrekken naar 628 instrumenten is
-          handwerk dat inhoudelijke keuzes vraagt, geen klusje voor een script.</p>
-        <p class="small muted">Tot die er is, zegt de site op de plekken waar je een
-          koppeling zou verwachten dat hij er niet is. Dat is vervelender om te lezen dan een
-          lijstje, en een stuk bruikbaarder dan een verzonnen lijstje.</p>
-      </div></div>
-    </section>
-
-    <section class="blok" id="vlekken" aria-labelledby="w-kop">
-      <div class="blok__kop"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-bulb"/></svg><h2 id="w-kop">Wat het model zelf nog mist</h2></div>
-      <p class="blok__uitleg">De kennisanalyse in het datamodel benoemt 16 punten
-        waar het beeld nog niet compleet is. Dat is de agenda voor een volgende versie.</p>
-      <div class="card"><div class="card__body"><p class="effect__categorie">beperkte dekking (6)</p><div class="detailkaart detailkaart--hoog"><div class="detailkaart__kop"><span class="detailkaart__titel">Dekking: Schaal</span><span class="detailkaart__meta">prioriteit hoog · open</span></div><p class="muted">Kleine projecten vragen ontzorging; grote programma’s kunnen bundelen en Europese projectsteun benutten.</p><p><strong>Voorstel:</strong> Vraag projectomvang en bundelbaarheid uit.</p></div><div class="detailkaart"><div class="detailkaart__kop"><span class="detailkaart__titel">Garantie- en middensegment</span><span class="detailkaart__meta">open</span></div><p class="muted">Bewijs uit inventarisatie: Leningen kennen krediettoetsen, zekerheden en doelgroepgrenzen. Gevolg: Eigenaren zonder garantie of reserves kunnen buiten routes vallen.</p><p><strong>Voorstel:</strong> Garantiestatus, kasstroom en afwijzingsgrond als filters.</p></div><div class="detailkaart"><div class="detailkaart__kop"><span class="detailkaart__titel">Dekking: Geldstroom</span><span class="detailkaart__meta">prioriteit zeer hoog · open</span></div><p class="muted">Subsidies en leenroutes zijn relatief goed gevuld; structurele lasten minder.</p><p><strong>Voorstel:</strong> Maak bekostiging gelijkwaardig aan subsidiematching.</p></div><div class="detailkaart"><div class="detailkaart__kop"><span class="detailkaart__titel">Dekking: Eigenaartype</span><span class="detailkaart__meta">prioriteit zeer hoog · open</span></div><p class="muted">Geschiktheid hangt sterk af van eigendom, belastingplicht, garantie en subsidierelatie.</p><p><strong>Voorstel:</strong> Gebruik deze vier kenmerken als eerste routeringsfilters.</p></div><div class="detailkaart"><div class="detailkaart__kop"><span class="detailkaart__titel">Dekking: Regio</span><span class="detailkaart__meta">prioriteit zeer hoog · open</span></div><p class="muted">Provinciale en lokale regelingen verschillen.</p><p><strong>Voorstel:</strong> Voeg provincie en gemeente als verplicht filter toe.</p></div><div class="detailkaart"><div class="detailkaart__kop"><span class="detailkaart__titel">Eén instrument bij: Voorkeursvariant kiezen</span><span class="detailkaart__meta">prioriteit middel · open</span></div><p class="muted">Berekend uit de dummy-koppelingen: 1 instrument(en) gekoppeld aan dit beslismoment.</p><p><strong>Voorstel:</strong> Inventariseer instrumenten voor dit beslismoment.</p></div><p class="effect__categorie">ontbrekende praktische toepassing (1)</p><div class="detailkaart"><div class="detailkaart__kop"><span class="detailkaart__titel">Huur en split incentive</span><span class="detailkaart__meta">open</span></div><p class="muted">Bewijs uit inventarisatie: Kosten en baten landen vaak bij verschillende partijen. Gevolg: Positieve businesscase voor het gebouw kan per partij negatief zijn.</p><p><strong>Voorstel:</strong> Contract- en verdeelmodule opnemen.</p></div><p class="effect__categorie">regionale versnippering (1)</p><div class="detailkaart"><div class="detailkaart__kop"><span class="detailkaart__titel">Regionale fragmentatie</span><span class="detailkaart__meta">open</span></div><p class="muted">Bewijs uit inventarisatie: Regelingen verschillen per provincie en gemeente en veranderen in de tijd. Gevolg: Vestigingsplaats bepaalt instrumentkeuze.</p><p><strong>Voorstel:</strong> Regionaal filter plus actualiteitsbeheer.</p></div><p class="effect__categorie">sectorspecifieke variatie (1)</p><div class="detailkaart"><div class="detailkaart__kop"><span class="detailkaart__titel">Sociaal vastgoed</span><span class="detailkaart__meta">open</span></div><p class="muted">Bewijs uit inventarisatie: Ondersteuning is verspreid over dorpshuizen, bewonersinitiatieven en provincies. Gevolg: Vrijwilligersorganisaties missen één ingang en uitvoeringscapaciteit.</p><p><strong>Voorstel:</strong> Vereenvoudigde begeleide route met ontzorgingsverwijzing.</p></div><p class="effect__categorie">witte vlek (7)</p><div class="detailkaart detailkaart--hoog"><div class="detailkaart__kop"><span class="detailkaart__titel">Structurele bekostiging</span><span class="detailkaart__meta">prioriteit hoog · open</span></div><p class="muted">Bewijs uit inventarisatie: Veel subsidie- en leeninstrumenten, weinig permanente dekking van kapitaallasten. Gevolg: Financierbaar is niet automatisch begrotings- of exploitatiehaalbaar.</p><p><strong>Voorstel:</strong> Kapitaallasten, huur, subsidie en besparingen integraal tonen.</p></div><div class="detailkaart"><div class="detailkaart__kop"><span class="detailkaart__titel">Netcongestie</span><span class="detailkaart__meta">open</span></div><p class="muted">Bewijs uit inventarisatie: Subsidievoorwaarden erkennen het onderwerp, maar integrale financiële modellen zijn beperkt zichtbaar. Gevolg: Technische haalbaarheid beïnvloedt investering en exploitatie.</p><p><strong>Voorstel:</strong> Netcapaciteit, opslag en flexibiliteit als beslischeck.</p></div><div class="detailkaart"><div class="detailkaart__kop"><span class="detailkaart__titel">Geen instrument bij: Strategie herijken</span><span class="detailkaart__meta">prioriteit middel · open</span></div><p class="muted">Berekend uit de dummy-koppelingen: 0 instrument(en) gekoppeld aan dit beslismoment.</p><p><strong>Voorstel:</strong> Inventariseer instrumenten voor dit beslismoment.</p></div><div class="detailkaart"><div class="detailkaart__kop"><span class="detailkaart__titel">Geen instrument bij: Haalbaarheid en varianten beoordelen</span><span class="detailkaart__meta">prioriteit middel · open</span></div><p class="muted">Berekend uit de dummy-koppelingen: 0 instrument(en) gekoppeld aan dit beslismoment.</p><p><strong>Voorstel:</strong> Inventariseer instrumenten voor dit beslismoment.</p></div><div class="detailkaart"><div class="detailkaart__kop"><span class="detailkaart__titel">Geen instrument bij: Investeringsbesluit nemen</span><span class="detailkaart__meta">prioriteit middel · open</span></div><p class="muted">Berekend uit de dummy-koppelingen: 0 instrument(en) gekoppeld aan dit beslismoment.</p><p><strong>Voorstel:</strong> Inventariseer instrumenten voor dit beslismoment.</p></div><div class="detailkaart"><div class="detailkaart__kop"><span class="detailkaart__titel">Geen instrument bij: Oplevering accepteren</span><span class="detailkaart__meta">prioriteit middel · open</span></div><p class="muted">Berekend uit de dummy-koppelingen: 0 instrument(en) gekoppeld aan dit beslismoment.</p><p><strong>Voorstel:</strong> Inventariseer instrumenten voor dit beslismoment.</p></div><div class="detailkaart"><div class="detailkaart__kop"><span class="detailkaart__titel">Geen instrument bij: Exploitatie en prestaties evalueren</span><span class="detailkaart__meta">prioriteit middel · open</span></div><p class="muted">Berekend uit de dummy-koppelingen: 0 instrument(en) gekoppeld aan dit beslismoment.</p><p><strong>Voorstel:</strong> Inventariseer instrumenten voor dit beslismoment.</p></div></div></div>
-    </section>
-
-    <section class="blok" id="tabellen" aria-labelledby="t-kop">
-      <div class="blok__kop"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-layers"/></svg><h2 id="t-kop">De tabellen van het datamodel</h2></div>
-      <p class="blok__uitleg">60 van de 65 tabellen zitten in deze site. De
-        beheerdomeinen en de instrumenttabellen blijven eruit: de catalogus komt immers uit
-        de longlist.</p>
-      <div class="card"><div class="card__body"><div class="tabelwrap">
-        <table class="datatabel">
-          <thead><tr><th>Tabel</th><th>Domein</th><th>Records</th></tr></thead>
-          <tbody><tr><td>beslismoment</td><td>A · Navigatie</td><td>16</td></tr><tr><td>beslismoment_beslisproduct</td><td>B · Besluitondersteuning</td><td>24</td></tr><tr><td>beslismoment_financiele_vraag</td><td>B · Besluitondersteuning</td><td>31</td></tr><tr><td>beslismoment_handelingsperspectief</td><td>B · Besluitondersteuning</td><td>21</td></tr><tr><td>beslismoment_informatiebehoefte</td><td>B · Besluitondersteuning</td><td>45</td></tr><tr><td>beslismoment_knelpunt</td><td>B · Besluitondersteuning</td><td>22</td></tr><tr><td>beslismoment_rol</td><td>B · Besluitondersteuning</td><td>64</td></tr><tr><td>beslisproduct</td><td>B · Besluitondersteuning</td><td>15</td></tr><tr><td>besluittype</td><td>A · Navigatie</td><td>14</td></tr><tr><td>bron</td><td>C · Instrumenten</td><td>76</td></tr><tr><td>brontype</td><td>C · Instrumenten</td><td>14</td></tr><tr><td>digitale_vorm</td><td>C · Instrumenten</td><td>14</td></tr><tr><td>effecttype</td><td>C · Instrumenten</td><td>14</td></tr><tr><td>eigenaartype</td><td>A · Navigatie</td><td>10</td></tr><tr><td>financieel_thema</td><td>B · Besluitondersteuning</td><td>19</td></tr><tr><td>financiele_route</td><td>C · Instrumenten</td><td>17</td></tr><tr><td>financiele_vraag</td><td>B · Besluitondersteuning</td><td>12</td></tr><tr><td>functie_alias</td><td>A · Navigatie</td><td>18</td></tr><tr><td>gebruikersfeedback</td><td>D · Beheer</td><td>8</td></tr><tr><td>handelingsperspectief</td><td>B · Besluitondersteuning</td><td>10</td></tr><tr><td>informatiebehoefte</td><td>B · Besluitondersteuning</td><td>15</td></tr><tr><td>informatieoverdracht</td><td>B · Besluitondersteuning</td><td>11</td></tr><tr><td>informatietype</td><td>B · Besluitondersteuning</td><td>18</td></tr><tr><td>inhoudelijke_status</td><td>D · Beheer</td><td>8</td></tr><tr><td>instrument</td><td>C · Instrumenten</td><td>77</td></tr><tr><td>instrument_beslismoment</td><td>C · Instrumenten</td><td>79</td></tr><tr><td>instrument_bron</td><td>C · Instrumenten</td><td>77</td></tr><tr><td>instrument_effect</td><td>C · Instrumenten</td><td>77</td></tr><tr><td>instrument_eigenaartype</td><td>C · Instrumenten</td><td>121</td></tr><tr><td>instrument_financiele_route</td><td>C · Instrumenten</td><td>77</td></tr><tr><td>instrument_financiele_vraag</td><td>C · Instrumenten</td><td>150</td></tr><tr><td>instrument_objecttype</td><td>C · Instrumenten</td><td>95</td></tr><tr><td>instrument_opgave</td><td>C · Instrumenten</td><td>154</td></tr><tr><td>instrument_organisatie</td><td>C · Instrumenten</td><td>77</td></tr><tr><td>instrument_procesfase</td><td>C · Instrumenten</td><td>79</td></tr><tr><td>instrument_relatie</td><td>C · Instrumenten</td><td>17</td></tr><tr><td>instrument_relatietype</td><td>C · Instrumenten</td><td>15</td></tr><tr><td>instrument_rol</td><td>C · Instrumenten</td><td>183</td></tr><tr><td>instrument_voorwaarde</td><td>C · Instrumenten</td><td>82</td></tr><tr><td>instrument_werkingsgebied</td><td>C · Instrumenten</td><td>83</td></tr><tr><td>instrumenttype</td><td>C · Instrumenten</td><td>30</td></tr><tr><td>kennisanalyse</td><td>D · Beheer</td><td>16</td></tr><tr><td>kennisproduct</td><td>C · Instrumenten</td><td>6</td></tr><tr><td>kennisproduct_beslismoment</td><td>C · Instrumenten</td><td>8</td></tr><tr><td>kennisproduct_instrument</td><td>C · Instrumenten</td><td>12</td></tr><tr><td>knelpunt</td><td>B · Besluitondersteuning</td><td>8</td></tr><tr><td>objecttype</td><td>A · Navigatie</td><td>21</td></tr><tr><td>openstelling</td><td>C · Instrumenten</td><td>32</td></tr><tr><td>opgave</td><td>A · Navigatie</td><td>10</td></tr><tr><td>organisatie</td><td>C · Instrumenten</td><td>56</td></tr><tr><td>organisatietype</td><td>C · Instrumenten</td><td>15</td></tr><tr><td>pc_moment</td><td>C · Instrumenten</td><td>13</td></tr><tr><td>procesfase</td><td>A · Navigatie</td><td>12</td></tr><tr><td>procesfase_relatie</td><td>A · Navigatie</td><td>16</td></tr><tr><td>procesniveau</td><td>A · Navigatie</td><td>4</td></tr><tr><td>publicatiestatus</td><td>D · Beheer</td><td>7</td></tr><tr><td>rol</td><td>A · Navigatie</td><td>22</td></tr><tr><td>rolcluster</td><td>A · Navigatie</td><td>9</td></tr><tr><td>voorwaardetype</td><td>C · Instrumenten</td><td>19</td></tr><tr><td>werkingsgebied</td><td>C · Instrumenten</td><td>11</td></tr></tbody>
-        </table>
-      </div></div></div>
-    </section>
+<section class="blok" id="vertaling" aria-labelledby="v-kop">
+  <div class="blok__kop"><h2 id="v-kop">De vertaaltabel: van subthema naar catalogus</h2></div>
+  <p class="blok__uitleg">De wegwijzer vraagt naar hoofdthema en subthema uit het
+    navigatiemodel. De 628 instrumenten uit de longlist kennen die indeling
+    niet — zij hebben een eigen categorie, subcategorie en financieel thema. Die koppeling
+    bestaat nergens in de data; wij hebben hem met de hand gelegd. <strong>Dit is de
+    belangrijkste redactionele keuze op deze site.</strong> Hij staat hier integraal zodat
+    hij te lezen en te corrigeren is.</p>
+  <div class="card"><div class="card__body"><div class="tabelwrap">
+    <table class="datatabel lltabel">
+      <thead><tr><th scope="col">Subthema</th><th scope="col">Komt uit de longlist via</th>
+        <th scope="col">Waarom</th><th scope="col">Met bronlink</th>
+        <th scope="col">Uit longlist</th></tr></thead>
+      <tbody><tr><th scope="row">1. Vastgoedbeleid<span class="tiny muted"> · Beleid &amp; Strategie</span></th><td><em>Beleid en sturing / Voorzieningenbeleid</em>; <em>Beleid en sturing / Organisatie</em>; thema <em>Voorzieningenbeleid</em></td><td>Vastgoedbeleid is in de longlist de categorie Beleid en sturing plus het thema Voorzieningenbeleid.</td><td>0</td><td>36</td></tr><tr><th scope="row">2. Portefeuillemanagement<span class="tiny muted"> · Beleid &amp; Strategie</span></th><td>categorie <em>Technisch en portefeuille-instrumenten</em>; <em>Gemeentelijk-financiële techniek / MIP en programmering</em>; thema <em>MIP</em></td><td>Portefeuillemanagement valt samen met de portefeuille-instrumenten en het meerjareninvesteringsprogramma.</td><td>3</td><td>40</td></tr><tr><th scope="row">3. Life cycle costing &amp; TCO<span class="tiny muted"> · Beleid &amp; Strategie</span></th><td><em>Afwegingsmethoden / Financieel</em>; thema <em>TCO</em></td><td>Life cycle costing en TCO is in de longlist een eigen thema; de financiële afwegingsmethoden horen er direct bij.</td><td>2</td><td>25</td></tr><tr><th scope="row">4. BBV-richtlijnen vastgoed<span class="tiny muted"> · Interne sturing - AO/IC</span></th><td><em>Gemeentelijk-financiële techniek / Activeren en afschrijven</em>; <em>Gemeentelijk-financiële techniek / Reserves en voorzieningen</em>; thema <em>Afschrijvingstermijnen</em>; thema <em>Reserve vs. voorziening</em></td><td>De BBV-richtlijnen gaan over activeren, afschrijven en de keuze tussen reserve en voorziening.</td><td>3</td><td>50</td></tr><tr><th scope="row">5. Kaderstelling &amp; interne beheersing<span class="tiny muted"> · Interne sturing - AO/IC</span></th><td><em>Beleid en sturing / Organisatie</em>; thema <em>Financiële werking gemeente</em></td><td>Kaderstelling en interne beheersing raken de organisatie en de financiële werking van de gemeente.</td><td>2</td><td>37</td></tr><tr><th scope="row">6. Planning &amp; Controlcyclus<span class="tiny muted"> · Interne sturing - AO/IC</span></th><td><em>Gemeentelijk-financiële techniek / Begroting en sturing</em>; thema <em>Begroting</em></td><td>De planning- en controlcyclus is in de longlist de begroting en de sturing daarop.</td><td>2</td><td>33</td></tr><tr><th scope="row">7. Besluitvorming<span class="tiny muted"> · Interne sturing - AO/IC</span></th><td>thema <em>Financiële werking gemeente</em></td><td>Besluitvorming heeft in de longlist geen eigen categorie; het dichtstbijzijnde is het thema Financiële werking gemeente. Dit subthema overlapt daarom sterk met Kaderstelling.</td><td>0</td><td>33</td></tr><tr><th scope="row">8. Haalbaarheidstudies<span class="tiny muted"> · Projectmanagement</span></th><td><em>Afwegingsmethoden / Maatschappelijk</em>; thema <em>MKBA</em></td><td>Haalbaarheidsstudies zijn in de longlist de maatschappelijke afwegingsmethoden en de MKBA.</td><td>0</td><td>15</td></tr><tr><th scope="row">9. Risicomanagement &amp; control<span class="tiny muted"> · Projectmanagement</span></th><td><em>Financiering en kapitaal / Garanties en borg</em></td><td>De longlist kent geen risicomanagement als eigen onderwerp. Wat er het dichtst bij komt zijn garanties en borgstellingen. Dit subthema levert daarom weinig op.</td><td>2</td><td>8</td></tr><tr><th scope="row">10. Projectbeheersing<span class="tiny muted"> · Projectmanagement</span></th><td><em>Gemeentelijk-financiële techniek / MIP en programmering</em>; thema <em>MIP</em>; thema <em>Investeringsopgave</em></td><td>Projectbeheersing loopt in de longlist via het meerjareninvesteringsprogramma en de investeringsopgave.</td><td>0</td><td>71</td></tr><tr><th scope="row">11. Aanbestedingsplicht &amp; inkoop<span class="tiny muted"> · Wet- en regelgeving</span></th><td>categorie <em>Inkoop en aanbesteden</em></td><td>Eén op één: de categorie Inkoop en aanbesteden.</td><td>2</td><td>14</td></tr><tr><th scope="row">12. Fiscaliteiten &amp; btw<span class="tiny muted"> · Wet- en regelgeving</span></th><td>categorie <em>Fiscaal</em>; thema <em>BTW/fiscaliteit</em></td><td>Eén op één: de categorie Fiscaal en het thema BTW/fiscaliteit.</td><td>2</td><td>43</td></tr><tr><th scope="row">13. Juridische kaders<span class="tiny muted"> · Wet- en regelgeving</span></th><td>categorie <em>Staatssteun en juridisch kader</em></td><td>Juridische kaders zijn in de longlist staatssteun en het juridisch kader.</td><td>0</td><td>10</td></tr><tr><th scope="row">14. Kwaliteitskaders bouwbesluit<span class="tiny muted"> · Wet- en regelgeving</span></th><td>categorie <em>Wet- en regelgeving als driver</em></td><td>De kwaliteitskaders uit het bouwbesluit vallen in de longlist onder wet- en regelgeving als driver.</td><td>2</td><td>29</td></tr><tr><th scope="row">15. Samenwerkingsvormen<span class="tiny muted"> · Samenwerking(sconstructies)</span></th><td><em>Financiering en kapitaal / Constructies</em></td><td>Samenwerkingsvormen zitten in de longlist verweven in de financieringsconstructies; een eigen onderwerp is er niet.</td><td>0</td><td>44</td></tr><tr><th scope="row">16. Samenwerkingscontracten<span class="tiny muted"> · Samenwerking(sconstructies)</span></th><td>categorie <em>Staatssteun en juridisch kader</em>; <em>Huur en exploitatie / Contractvormen</em></td><td>Samenwerkingscontracten zijn in de longlist de contractvormen, met het juridisch kader eromheen.</td><td>2</td><td>24</td></tr><tr><th scope="row">17. Exploitatielasten en -baten<span class="tiny muted"> · Financiën &amp; Exploitatie</span></th><td><em>Huur en exploitatie / Bekostiging en subsidie</em>; <em>Huur en exploitatie / Indexatie</em>; thema <em>Indexatie</em></td><td>Exploitatielasten en -baten zijn de bekostiging van de exploitatie en de indexatie daarvan.</td><td>2</td><td>28</td></tr><tr><th scope="row">18. Huurprijsbeleid / kostprijsdekkende huur<span class="tiny muted"> · Financiën &amp; Exploitatie</span></th><td><em>Huur en exploitatie / Huurprijsmodellen</em>; thema <em>Kostprijsdekkende huur</em></td><td>Eén op één: de huurprijsmodellen en het thema kostprijsdekkende huur.</td><td>2</td><td>36</td></tr><tr><th scope="row">19. Meerjaren(onderhoud)<span class="tiny muted"> · Financiën &amp; Exploitatie</span></th><td><em>Gemeentelijk-financiële techniek / Reserves en voorzieningen</em>; thema <em>Reserve vs. voorziening</em>; thema <em>Afschrijvingstermijnen</em></td><td>Meerjarenonderhoud draait in de longlist om de onderhoudsvoorziening en de afschrijvingstermijnen.</td><td>2</td><td>49</td></tr><tr><th scope="row">20. (Duurzaamheids)investeringen<span class="tiny muted"> · Financiën &amp; Exploitatie</span></th><td>categorie <em>Technisch en portefeuille-instrumenten</em>; thema <em>Investeringsopgave</em></td><td>De duurzaamheidsinvesteringen zijn in de longlist de investeringsopgave en de technische instrumenten.</td><td>3</td><td>59</td></tr><tr><th scope="row">21. (Alternatieve) financiering(sconstructies)<span class="tiny muted"> · Financiering(sconstructies)</span></th><td><em>Financiering en kapitaal / Constructies</em></td><td>Eén op één: de financieringsconstructies.</td><td>2</td><td>44</td></tr><tr><th scope="row">22. Kapitaalmarktfinanciering<span class="tiny muted"> · Financiering(sconstructies)</span></th><td><em>Financiering en kapitaal / Leningen</em>; <em>Financiering en kapitaal / Garanties en borg</em></td><td>Kapitaalmarktfinanciering zijn in de longlist de leningen, met de garanties en borgstellingen erbij.</td><td>1</td><td>42</td></tr><tr><th scope="row">23. (Duurzaamheids)subsidies<span class="tiny muted"> · Stimuleringsmiddelen (subsidies / regelingen)</span></th><td>categorie <em>Subsidies en regelingen</em>; thema <em>Subsidies</em></td><td>Eén op één: de categorie Subsidies en regelingen.</td><td>2</td><td>224</td></tr><tr><th scope="row">24. Rijksmiddelen en impulsregelingen<span class="tiny muted"> · Stimuleringsmiddelen (subsidies / regelingen)</span></th><td><em>Subsidies en regelingen / Rijk algemeen</em></td><td>Rijksmiddelen en impulsregelingen zijn de rijkssubsidies binnen de categorie Subsidies en regelingen.</td><td>1</td><td>32</td></tr></tbody>
+    </table>
   </div>
+  <p class="ll__voet"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-info"/></svg><span>Een instrument kan bij meerdere subthema's horen;
+    de aantallen tellen daarom op tot meer dan 665.</span></p>
+  </div></div>
+</section>
 
-  <aside class="zijkolom">
-    <section class="card" aria-labelledby="gebruik-kop">
-      <div class="card__head"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-help"/></svg><h2 id="gebruik-kop">Wat kun je hiermee?</h2></div>
-      <div class="card__body">
-        <p class="small"><strong>Wel:</strong> beoordelen of de manier van navigeren klopt.
-          Kom je uit bij het instrument dat je zoekt? Staan de goede vragen op de goede plek?
-          Mis je een categorie, een thema of een ingang?</p>
-        <p class="small"><strong>Niet:</strong> een instrument kiezen, een subsidie aanvragen
-          of een raadsvoorstel onderbouwen. Daarvoor is geen enkel instrument hier
-          gecontroleerd.</p>
-      </div>
-    </section>
-    <section class="card" aria-labelledby="v-categorie"><div class="card__head"><h2 id="v-categorie">Instrumenten per categorie</h2></div><div class="card__body"><div style="margin-bottom:9px"><div class="tiny" style="display:flex;justify-content:space-between;gap:10px"><span>Subsidies en regelingen</span><span class="muted">208</span></div><div style="height:6px;border-radius:3px;background:var(--vmv-grey-100);margin-top:3px"><div style="height:6px;border-radius:3px;background:var(--vmv-teal);width:100%"></div></div></div><div style="margin-bottom:9px"><div class="tiny" style="display:flex;justify-content:space-between;gap:10px"><span>Financiering en kapitaal</span><span class="muted">86</span></div><div style="height:6px;border-radius:3px;background:var(--vmv-grey-100);margin-top:3px"><div style="height:6px;border-radius:3px;background:var(--vmv-teal);width:41%"></div></div></div><div style="margin-bottom:9px"><div class="tiny" style="display:flex;justify-content:space-between;gap:10px"><span>Gemeentelijk-financiële techniek</span><span class="muted">82</span></div><div style="height:6px;border-radius:3px;background:var(--vmv-grey-100);margin-top:3px"><div style="height:6px;border-radius:3px;background:var(--vmv-teal);width:39%"></div></div></div><div style="margin-bottom:9px"><div class="tiny" style="display:flex;justify-content:space-between;gap:10px"><span>Huur en exploitatie</span><span class="muted">60</span></div><div style="height:6px;border-radius:3px;background:var(--vmv-grey-100);margin-top:3px"><div style="height:6px;border-radius:3px;background:var(--vmv-teal);width:29%"></div></div></div><div style="margin-bottom:9px"><div class="tiny" style="display:flex;justify-content:space-between;gap:10px"><span>Fiscaal</span><span class="muted">38</span></div><div style="height:6px;border-radius:3px;background:var(--vmv-grey-100);margin-top:3px"><div style="height:6px;border-radius:3px;background:var(--vmv-teal);width:18%"></div></div></div><div style="margin-bottom:9px"><div class="tiny" style="display:flex;justify-content:space-between;gap:10px"><span>Afwegingsmethoden</span><span class="muted">36</span></div><div style="height:6px;border-radius:3px;background:var(--vmv-grey-100);margin-top:3px"><div style="height:6px;border-radius:3px;background:var(--vmv-teal);width:17%"></div></div></div><div style="margin-bottom:9px"><div class="tiny" style="display:flex;justify-content:space-between;gap:10px"><span>Beleid en sturing</span><span class="muted">30</span></div><div style="height:6px;border-radius:3px;background:var(--vmv-grey-100);margin-top:3px"><div style="height:6px;border-radius:3px;background:var(--vmv-teal);width:14%"></div></div></div><div style="margin-bottom:9px"><div class="tiny" style="display:flex;justify-content:space-between;gap:10px"><span>Wet- en regelgeving als driver</span><span class="muted">29</span></div><div style="height:6px;border-radius:3px;background:var(--vmv-grey-100);margin-top:3px"><div style="height:6px;border-radius:3px;background:var(--vmv-teal);width:14%"></div></div></div><div style="margin-bottom:9px"><div class="tiny" style="display:flex;justify-content:space-between;gap:10px"><span>Technisch en portefeuille-instrumenten</span><span class="muted">21</span></div><div style="height:6px;border-radius:3px;background:var(--vmv-grey-100);margin-top:3px"><div style="height:6px;border-radius:3px;background:var(--vmv-teal);width:10%"></div></div></div><div style="margin-bottom:9px"><div class="tiny" style="display:flex;justify-content:space-between;gap:10px"><span>Inkoop en aanbesteden</span><span class="muted">14</span></div><div style="height:6px;border-radius:3px;background:var(--vmv-grey-100);margin-top:3px"><div style="height:6px;border-radius:3px;background:var(--vmv-teal);width:7%"></div></div></div><div style="margin-bottom:9px"><div class="tiny" style="display:flex;justify-content:space-between;gap:10px"><span>Kennis en ondersteuning</span><span class="muted">14</span></div><div style="height:6px;border-radius:3px;background:var(--vmv-grey-100);margin-top:3px"><div style="height:6px;border-radius:3px;background:var(--vmv-teal);width:7%"></div></div></div><div style="margin-bottom:9px"><div class="tiny" style="display:flex;justify-content:space-between;gap:10px"><span>Staatssteun en juridisch kader</span><span class="muted">10</span></div><div style="height:6px;border-radius:3px;background:var(--vmv-grey-100);margin-top:3px"><div style="height:6px;border-radius:3px;background:var(--vmv-teal);width:5%"></div></div></div></div></section>
-    <section class="card" aria-labelledby="v-bestuurslaag"><div class="card__head"><h2 id="v-bestuurslaag">Instrumenten per bestuurslaag</h2></div><div class="card__body"><div style="margin-bottom:9px"><div class="tiny" style="display:flex;justify-content:space-between;gap:10px"><span>Gemeente</span><span class="muted">219</span></div><div style="height:6px;border-radius:3px;background:var(--vmv-grey-100);margin-top:3px"><div style="height:6px;border-radius:3px;background:var(--vmv-teal);width:100%"></div></div></div><div style="margin-bottom:9px"><div class="tiny" style="display:flex;justify-content:space-between;gap:10px"><span>Rijk</span><span class="muted">154</span></div><div style="height:6px;border-radius:3px;background:var(--vmv-grey-100);margin-top:3px"><div style="height:6px;border-radius:3px;background:var(--vmv-teal);width:70%"></div></div></div><div style="margin-bottom:9px"><div class="tiny" style="display:flex;justify-content:space-between;gap:10px"><span>Privaat</span><span class="muted">145</span></div><div style="height:6px;border-radius:3px;background:var(--vmv-grey-100);margin-top:3px"><div style="height:6px;border-radius:3px;background:var(--vmv-teal);width:66%"></div></div></div><div style="margin-bottom:9px"><div class="tiny" style="display:flex;justify-content:space-between;gap:10px"><span>Provincie</span><span class="muted">56</span></div><div style="height:6px;border-radius:3px;background:var(--vmv-grey-100);margin-top:3px"><div style="height:6px;border-radius:3px;background:var(--vmv-teal);width:26%"></div></div></div><div style="margin-bottom:9px"><div class="tiny" style="display:flex;justify-content:space-between;gap:10px"><span>EU</span><span class="muted">37</span></div><div style="height:6px;border-radius:3px;background:var(--vmv-grey-100);margin-top:3px"><div style="height:6px;border-radius:3px;background:var(--vmv-teal);width:17%"></div></div></div><div style="margin-bottom:9px"><div class="tiny" style="display:flex;justify-content:space-between;gap:10px"><span>Regio</span><span class="muted">17</span></div><div style="height:6px;border-radius:3px;background:var(--vmv-grey-100);margin-top:3px"><div style="height:6px;border-radius:3px;background:var(--vmv-teal);width:8%"></div></div></div></div></section>
-    <section class="card" aria-labelledby="bouw-kop">
-      <div class="card__head"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-doc"/></svg><h2 id="bouw-kop">Hoe dit gebouwd is</h2></div>
-      <div class="card__body">
-        <p class="small muted">De site wordt uit de twee bronbestanden gegenereerd. Komt er
-          een nieuwe versie van de longlist of het model, dan is het één commando. Bij elke
-          bouw worden de aantallen uit de longlist vergeleken met het Overzicht-tabblad en
-          alle 3915 verwijzingen in het datamodel gecontroleerd; klopt er iets
-          niet, dan stopt de bouw in plaats van stilletjes een leeg paneel op te leveren.</p>
-        <p class="small muted">Geen framework, geen externe bronnen, lettertypen ingesloten.
-          De site werkt vanaf een USB-stick zonder internet.</p>
-      </div>
-    </section>
-  </aside>
-</div>
+<section class="blok" id="gaten" aria-labelledby="g-kop">
+  <div class="blok__kop"><h2 id="g-kop">Wat er niet uitkomt</h2></div>
+  <div class="llkolommen">
+    <div class="llkolom ll--rood">
+      <h3>9 instrumenten vallen buiten elk subthema</h3>
+      <p class="llkolom__sub">Het zijn kennisplatforms en ondersteuningspunten, geen
+        thematische instrumenten. Ze staan wel in de catalogus.</p>
+      <ul class="bullets"><li>Bouwstenen voor Sociaal <span class="tiny muted">· Kennis en ondersteuning</span></li><li>VNG-ondersteuning verduurzaming gemeentelijk vastgoed <span class="tiny muted">· Kennis en ondersteuning</span></li><li>Platform Duurzame Huisvesting <span class="tiny muted">· Kennis en ondersteuning</span></li><li>RVO verduurzamingstool maatschappelijk vastgoed <span class="tiny muted">· Kennis en ondersteuning</span></li><li>Kenniscentrum Sport &amp; Bewegen <span class="tiny muted">· Kennis en ondersteuning</span></li><li>Vereniging Sport en Gemeenten (VSG) <span class="tiny muted">· Kennis en ondersteuning</span></li><li>Ruimte-OK <span class="tiny muted">· Kennis en ondersteuning</span></li><li>Handreiking staatssteun voor de overheid <span class="tiny muted">· Kennis en ondersteuning</span></li><li>Financieringswijzer maatschappelijk vastgoed <span class="tiny muted">· Kennis en ondersteuning</span></li></ul>
+    </div>
+    <div class="llkolom">
+      <h3>Zes subthema's zonder instrument met bronlink</h3>
+      <p class="llkolom__sub">Het navigatiemodel levert voor deze zes geen instrument;
+        de longlist wel. Dat is een gat in de bron, niet in de site.</p>
+      <ul class="bullets"><li>1. Vastgoedbeleid</li><li>7. Besluitvorming</li><li>8. Haalbaarheidstudies</li><li>10. Projectbeheersing</li><li>13. Juridische kaders</li><li>15. Samenwerkingsvormen</li></ul>
+    </div>
+    <div class="llkolom ll--mauve">
+      <h3>Correcties in het navigatiemodel</h3>
+      <p class="llkolom__sub">Vier typefouten in de bron; wij tonen de rechterkolom.</p>
+      <div class="tabelwrap"><table class="datatabel">
+        <thead><tr><th scope="col">In de bron</th><th scope="col">Getoond</th></tr></thead>
+        <tbody><tr><td><em>(Alternatieve) fianciering(sconstructies)</em></td><td>(Alternatieve) financiering(sconstructies)</td></tr><tr><td><em>(Duurzaamheids)subisdies</em></td><td>(Duurzaamheids)subsidies</td></tr><tr><td><em>Jurische kaders</em></td><td>Juridische kaders</td></tr><tr><td><em>Kapitaalmartkfinanciering</em></td><td>Kapitaalmarktfinanciering</td></tr></tbody></table></div>
+    </div>
+  </div>
+</section>
+
+<section class="blok" id="niet" aria-labelledby="n-kop">
+  <div class="blok__kop"><h2 id="n-kop">Wat we bewust niet gebruiken</h2></div>
+  <div class="card"><div class="card__body">
+    <dl class="deflist">
+      <div><dt>Het dummy-datamodel</dt><dd>Een eerdere versie van deze site draaide op
+        <code>kompas_dummy_data.json</code>: 12 procesfasen, 16 beslismomenten en 22 rollen
+        in 9 clusters. De leeswijzer van dat bestand zegt zelf dat het niet gecontroleerd en
+        niet vastgesteld is en niet als inhoud van het Kompas gepubliceerd mag worden. Nu er
+        drie gecontroleerde bronnen liggen, is het van de site gehaald. Het bestand staat nog
+        in <code>data/</code>, dus deze stap is terug te draaien.</dd></div>
+      <div><dt>Kolom H van het navigatiemodel</dt><dd>Kolom H (&#x27;koppeling met elementen uit Brainstorm&#x27;) is een parallelle lijst en geen koppeling per rij; die is niet gebruikt.</dd></div>
+      <div><dt>Een koppeling tussen processen en instrumenten</dt><dd>Die bestaat in geen
+        van de bronnen. Het financiële proces en de catalogus staan dus naast elkaar en niet
+        in elkaar. Wij verzinnen die koppeling niet.</dd></div>
+      <div><dt>Het echte VMV-logo</dt><dd>De site draagt een eigen kompasmerk. Dit is een
+        prototype en geen publicatie van het programma; het moet er ook niet uitzien als
+        een publicatie die het programma heeft vastgesteld.</dd></div>
+    </dl>
+  </div></div>
+</section>
+
+<section class="blok" id="eigenaartype" aria-labelledby="e-kop">
+  <div class="blok__kop"><h2 id="e-kop">Twee dingen die we zelf hebben besloten</h2></div>
+  <div class="llkolommen">
+    <div class="llkolom">
+      <h3>De 37 met bronlink dragen geen eigenaartype</h3>
+      <p class="llkolom__sub">In de wegwijzer worden ze daarom niet weggefilterd door de
+        vraag ‘van wie is het vastgoed?’, maar apart getoond. Het zijn handreikingen,
+        normen en rekentools die niet aan één eigenaar hangen. Dat is ons oordeel, niet
+        iets wat de bron zegt.</p>
+    </div>
+    <div class="llkolom">
+      <h3>Verwante instrumenten zijn berekend, niet gelegd</h3>
+      <p class="llkolom__sub">Op een instrumentpagina staat ‘instrumenten die hierop
+        lijken’. Niemand heeft die aan elkaar gekoppeld: ze delen een subthema, een
+        categorie, een subcategorie of een uitgever. Dat staat er ook bij.</p>
+    </div>
+  </div>
+</section>
+
+<section class="blok" id="leeswijzer" aria-labelledby="l-kop">
+  <div class="blok__kop"><h2 id="l-kop">De leeswijzer van de longlist, letterlijk</h2></div>
+  <div class="card"><div class="card__body"><p class="small">Leeswijzer – CONCEPT, niet geverifieerd</p><p class="small">Deze longlist is opgesteld op basis van vakkennis en is NIET online gecontroleerd. Elk instrument heeft de status &quot;Te verifiëren&quot;.</p><p class="small">Regelingen wijzigen, sluiten of krijgen een nieuwe naam. Controleer naam, openstelling, doelgroep en voorwaarden bij de bron voordat een instrument in het handboek komt.</p><p class="small">Afbakening: breed. Naast regelingen en financieringsvormen ook boekhoudkundige keuzes, fiscale faciliteiten, contractvormen, rekenmethoden, beleidskaders en wettelijke verplichtingen die de opgave bepalen.</p><p class="small">Reikwijdte: EU, Rijk, provincie en regio. Gemeentelijke instrumenten zijn generiek opgenomen (type instrument), niet per gemeente.</p><p class="small">Kolommen</p><p class="small">Bestuurslaag: niveau waarop het instrument wordt vastgesteld of uitgevoerd. &quot;Privaat&quot; = fondsen, banken, markt en eigen keuzes van niet-gemeentelijke eigenaren.</p><p class="small">Gemeente / Met subsidierelatie / Zonder subsidierelatie: de drie eigenaartypen uit het projectplan. Een x betekent dat het instrument voor dat type relevant is; dit is een inschatting.</p><p class="small">Thema projectplan: koppeling aan de 13 thema&#x27;s uit de scopetabel. Financieringsvormen, constructies, garanties en inkoop vallen buiten die 13 thema&#x27;s en zijn apart gemarkeerd.</p><p class="small">Zekerheid: mijn inschatting dat het instrument onder deze naam bestaat en actueel is. Hoog = gangbaar en bekend. Midden = bestaat waarschijnlijk, naam of status onzeker. Laag = bestaan of naam onzeker, eerst controleren.</p><p class="small">Status / Bronlink / Opmerking: in te vullen bij verificatie.</p><p class="small">Bekende beperkingen</p><p class="small">Provinciale ontzorgingsprogramma&#x27;s zijn per provincie opgenomen; de uitvoering verschilt en sommige zijn mogelijk afgerond.</p><p class="small">Enkele regelingen zijn gesloten (bijvoorbeeld SUVIS) maar opgenomen als precedent; dat staat in de omschrijving.</p><p class="small">Regelingen met een bedrijfsdoelgroep (BMKB-Groen, SVM, ROM&#x27;s) zijn alleen relevant voor eigenaren zonder subsidierelatie en moeten op doelgroep worden getoetst.</p></div></div>
+</section>
+
+<section class="blok" id="gemaakt" aria-labelledby="h-kop">
+  <div class="blok__kop"><h2 id="h-kop">Hoe deze site gemaakt is</h2></div>
+  <div class="card"><div class="card__body">
+    <p class="small">De site wordt gegenereerd door <code>scripts/bouw-site.py</code>, in
+      pure Python zonder afhankelijkheden. De bronbestanden worden eerst omgezet naar JSON
+      door de inleesscripts in de tabel hierboven; elk script controleert zijn eigen bron
+      en stopt bij een afwijking. De longlist wordt bijvoorbeeld geteld tegen het
+      Overzicht-tabblad van de xlsx zelf.</p>
+    <p class="small">De site moet ook vanaf schijf werken. Dat sluit twee gebruikelijke
+      oplossingen uit: vanaf <code>file://</code> weigert de browser <code>fetch()</code> en
+      ES-modules, en een externe SVG-sprite wordt ook geweigerd. Data komt dus binnen als
+      klassiek script dat een globale zet, en de iconen staan in elke pagina — alleen die
+      iconen die de pagina werkelijk gebruikt.</p>
+    <p class="small">De twee huisstijlfonts (IBM Plex Sans en Open Sans, beide SIL Open
+      Font License 1.1) zijn als base64 in de stylesheet ingesloten, zodat ze ook vanaf
+      schijf laden.</p>
+  </div></div>
+</section>
 
 </main>
 
@@ -210,13 +210,15 @@
   <div class="sitefoot__inner">
     <div>
       <p class="small muted" style="margin-bottom:8px"><strong>Financieel Vastgoedkompas</strong> ·
-        conceptprototype op datamodel v0.1 (2026-10-03) · gebouwd binnen het programma
+        conceptprototype versie 0.3 (10 december 2026) · gebouwd binnen het programma
         Verduurzaming Maatschappelijk Vastgoed.</p>
-      <p class="tiny muted">De inhoud is deels dummy en niet vastgesteld door het kernteam.
-        Gebruik deze site om de navigatie te beoordelen, niet om beslissingen op te baseren.</p>
+      <p class="tiny muted">De inhoud komt uit bronnen die nog niet allemaal zijn
+        vastgesteld. Gebruik deze site om de navigatie te beoordelen, niet om beslissingen
+        op te baseren.</p>
     </div>
     <div class="sitefoot__links">
       <a href="verantwoording.html">Verantwoording en herkomst</a>
+      <a href="rollen.html">Rollen</a>
       <a href="catalogus.html">Catalogus</a>
       <a href="index.html">Home</a>
     </div>

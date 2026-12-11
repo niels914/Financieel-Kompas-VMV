@@ -13,7 +13,16 @@ Twee dingen:
    bewust dezelfde vorm als de JavaScript-laag in de browser, zodat de generator
    en de pagina's hetzelfde lezen.
 
-Gebruikt door scripts/bouw-site.py en scripts/ververs-datamodel.py.
+De site draait sinds versie 0.3 niet meer op dit datamodel: de processen en
+rollen komen uit publicaties van het programma VMV, de instrumenten uit de
+longlist en het navigatiemodel. De leeswijzer van kompas_dummy_data.json zegt
+namelijk zelf dat het niet gecontroleerd en niet vastgesteld is en niet als
+inhoud van het Kompas gepubliceerd mag worden. `Model` en `kleed_uit` blijven
+staan voor archetypen-datamodel.html, zodat het model terug kan zodra het wel
+is vastgesteld.
+
+Gebruikt door scripts/bouw-site.py (alleen de leesfuncties voor de longlist,
+het navigatiemodel en de rollen) en scripts/ververs-datamodel.py.
 """
 
 import json
@@ -27,6 +36,9 @@ HIER = os.path.dirname(os.path.abspath(__file__))
 WORTEL = os.path.dirname(HIER)
 BRON = os.path.join(WORTEL, "data", "kompas_dummy_data.json")
 LONGLIST = os.path.join(WORTEL, "data", "longlist_instrumenten.json")
+NAVSTRUCTUUR = os.path.join(WORTEL, "data", "navigatiestructuur.json")
+NAVINSTRUMENTEN = os.path.join(WORTEL, "data", "navigatiemodel_instrumenten.json")
+ROLLEN = os.path.join(WORTEL, "data", "rollen.json")
 
 # Beheervelden die geen enkel prototype gebruikt.
 BEHEER = {
@@ -138,6 +150,28 @@ def lees_longlist(pad=LONGLIST):
         sys.exit("FOUT: %s ontbreekt; draai eerst scripts/lees-longlist.py" % pad)
     with open(pad, encoding="utf-8") as fh:
         return json.load(fh)
+
+
+def _lees_json(pad, maker):
+    if not os.path.exists(pad):
+        sys.exit("FOUT: %s ontbreekt; draai eerst %s" % (pad, maker))
+    with open(pad, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def lees_navigatiestructuur(pad=NAVSTRUCTUUR):
+    """8 hoofdthema's met 24 subthema's; de eerste twee vragen van de wegwijzer."""
+    return _lees_json(pad, "scripts/lees-navigatiemodel.py")
+
+
+def lees_navigatie_instrumenten(pad=NAVINSTRUMENTEN):
+    """De 37 instrumenten met een officiële bronlink."""
+    return _lees_json(pad, "scripts/lees-navigatiemodel.py")
+
+
+def lees_rollen(pad=ROLLEN):
+    """De 15 rollen en de cyclus van 7 stappen uit de VMV-publicatie."""
+    return _lees_json(pad, "scripts/lees-rollen.py")
 
 
 def kleed_uit(ruw, tabellen=None, stil=False):

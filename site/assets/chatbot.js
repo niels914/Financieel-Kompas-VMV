@@ -40,7 +40,7 @@
   function instrumentlijst() {
     return '<ul class="linklist">' + INSTRUMENTEN.map(function (i) {
       return '<li><a class="linklist__btn" href="' + KOMPAS.basis +
-        "catalogus.html?i=" + encodeURIComponent(i.code) + '">' +
+        i.pad + '" target="_blank" rel="noopener">' +
         "<span>" + esc(i.naam) + "</span>" +
         '<span class="linklist__meta">' + esc(i.omschrijving) +
         (i.uitvoerder ? " · " + esc(i.uitvoerder) : "") + "</span>" +

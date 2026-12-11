@@ -2,34 +2,28 @@
 /* ============================================================
    De instrumentencatalogus
 
-   628 instrumenten uit de longlist. Elk instrument heeft één zin van
-   gemiddeld 41 tekens; daar is een eigen pagina te leeg voor. De rij
-   toont wat er is en klapt uit voor de rest.
+   665 instrumenten uit twee bronnen: 628 uit de longlist, zonder
+   bronlink en met de status 'te verifiëren', en 37 uit het
+   navigatiemodel, mét officiële bronlink. Het filter Herkomst
+   houdt ze uit elkaar.
 
-   Wat we daarmee niet opgeven: ?i=L-0412 opent de lijst op dat
-   instrument, uitgeklapt en in beeld. Linken, printen en doorsturen
-   blijft dus gewoon werken.
+   Elke tegel is één link naar de pagina van dat instrument, die in
+   een nieuw tabblad opent. ?i=L-0412 stuurt door naar diezelfde
+   pagina, zodat oude links blijven werken.
    ============================================================ */
 (function () {
   var CAT = window.KOMPAS_CATALOGUS;
   if (!CAT) { return; }
 
   var GROEPEN = CAT.groepen;
+  var MEERVOUD = CAT.meervoud || [];
   var filters = {};
   var open = {};
   var zoekterm = "";
-  var limiet = 40;
-  var STAP = 40;
-  var uitgeklapt = {};
-  var gemarkeerd = null;
+  var STAP = 36;           /* deelbaar door 3, 2 en 1: elke rij blijft vol */
+  var limiet = STAP;
 
   GROEPEN.forEach(function (g) { filters[g.id] = []; open[g.id] = !!g.open; });
-
-  var EIGENAARLABEL = {
-    gemeente: "Gemeente",
-    met_subsidierelatie: "Eigenaar met subsidierelatie",
-    zonder_subsidierelatie: "Eigenaar zonder subsidierelatie"
-  };
 
   /* ---------- URL in en uit ---------- */
   function uitUrl() {
@@ -39,8 +33,7 @@
       if (w) { filters[g.id] = w.split(",").filter(Boolean); open[g.id] = true; }
     });
     if (p.get("zoek")) { zoekterm = p.get("zoek"); }
-    var i = p.get("i");
-    if (i) { uitgeklapt[i] = true; gemarkeerd = i; }
+    return p.get("i");
   }
 
   function naarUrl() {
@@ -49,7 +42,6 @@
       if (filters[g.id].length) { p.set(g.id, filters[g.id].join(",")); }
     });
     if (zoekterm) { p.set("zoek", zoekterm); }
-    if (gemarkeerd) { p.set("i", gemarkeerd); }
     var q = p.toString();
     window.history.replaceState(null, "", q ? "?" + q : window.location.pathname);
     bewaarZoeksituatie(q);
@@ -84,7 +76,8 @@
 
   /* ---------- Filteren ---------- */
   function waarde(i, groepId) {
-    return groepId === "eigenaar" ? (i.eigenaar || []) : [i[groepId]];
+    if (MEERVOUD.indexOf(groepId) !== -1) { return i[groepId] || []; }
+    return i[groepId] ? [i[groepId]] : [];
   }
 
   function matcht(i, negeer) {
@@ -201,62 +194,34 @@
     });
   }
 
-  /* ---------- De rijen ---------- */
-  function zekerheidBadge(i) {
+  /* ---------- De tegels ---------- */
+  function merk(i) {
+    if (i.herkomst === "navigatiemodel") {
+      return '<span class="merk merk--bron" title="Dit instrument heeft een officiële ' +
+        'bronlink uit het navigatiemodel">' + icon("i-link", 12, 2.2) + "met bronlink</span>";
+    }
     if (!i.zekerheid) { return ""; }
     return '<span class="zeker zeker--' + esc(i.zekerheid.toLowerCase()) + '" ' +
-      'title="Inschatting van de opsteller dat dit instrument onder deze naam bestaat en actueel is">' +
+      'title="Inschatting van de opsteller dat dit instrument onder deze naam bestaat ' +
+      'en actueel is; niet gecontroleerd bij de bron">' +
       "zekerheid " + esc(i.zekerheid.toLowerCase()) + "</span>";
   }
 
-  function paneel(i) {
-    var rijen = [
-      ["Categorie", i.categorie],
-      ["Subcategorie", i.subcategorie],
-      ["Bestuurslaag", i.bestuurslaag],
-      ["Financieel thema", i.thema],
-      ["Uitvoerder of bron", i.uitvoerder || null],
-      ["Voor welke eigenaar", (i.eigenaar || []).map(function (e) {
-        return EIGENAARLABEL[e] || e;
-      }).join(", ") || null],
-      ["Zekerheid", i.zekerheid ? i.zekerheid.toLowerCase() +
-        " — inschatting van de opsteller, geen controle bij de bron" : null],
-      ["Code in de longlist", i.code]
-    ];
-    return '<dl class="deflist">' + rijen.filter(function (r) { return r[1]; })
-      .map(function (r) {
-        return "<div><dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd></div>";
-      }).join("") + "</dl>" +
-      '<p class="leeg" style="margin-top:14px">' + icon("i-alert", 15) +
-      "<span>Dit instrument is <strong>niet geverifieerd</strong> en heeft nog geen bronlink. " +
-      "Controleer naam, openstelling, doelgroep en voorwaarden bij de uitvoerder voordat je " +
-      "er iets op baseert.</span></p>" +
-      '<div class="ins__acties">' +
-      '<button type="button" class="btn btn--small" data-kopieer="' + esc(i.code) + '">' +
-      icon("i-link", 14, 1.9) + " Kopieer link naar dit instrument</button>" +
-      '<button type="button" class="btn btn--small" data-selectie="' + esc(i.code) +
-      '" data-selectienaam="' + esc(i.naam) + '" aria-pressed="false">' +
-      icon("i-bookmark", 14, 1.9) + ' <span class="selectie-label">Zet in mijn selectie</span></button>' +
-      "</div>";
-  }
-
-  function rij(i) {
-    var uit = !!uitgeklapt[i.code];
-    return '<article class="ins' + (uit ? " is-open" : "") +
-      (gemarkeerd === i.code ? " is-gemarkeerd" : "") + '" id="i-' + esc(i.code) + '">' +
-      '<button type="button" class="ins__kop" aria-expanded="' + (uit ? "true" : "false") +
-      '" aria-controls="p-' + esc(i.code) + '" data-rij="' + esc(i.code) + '">' +
-      '<span class="ins__naam">' + esc(i.naam) + "</span>" +
-      '<span class="ins__zin">' + esc(i.omschrijving) + "</span>" +
-      '<span class="ins__meta">' +
-      '<span class="chip chip--purple">' + esc(i.categorie) + "</span>" +
-      '<span class="chip chip--teal">' + esc(i.bestuurslaag) + "</span>" +
-      '<span class="chip">' + esc(i.thema) + "</span>" +
-      zekerheidBadge(i) + "</span>" +
-      '<span class="ins__pijl">' + icon("i-chevron-down", 18, 2) + "</span>" +
-      "</button>" +
-      '<div class="ins__paneel" id="p-' + esc(i.code) + '"' + (uit ? "" : " hidden") + ">" +
-      (uit ? paneel(i) : "") + "</div></article>";
+  function tegel(i) {
+    var soort = i.categorie || i.soort || "";
+    var tweede = i.bestuurslaag || i.bron || "";
+    return '<li class="instegel"><a class="instegel__link" href="' + esc(KOMPAS.basis + i.pad) +
+      '" target="_blank" rel="noopener">' +
+      '<span class="instegel__naam">' + esc(i.naam) + "</span>" +
+      '<span class="instegel__zin">' + esc(i.omschrijving) + "</span>" +
+      '<span class="instegel__meta">' +
+      (soort ? '<span class="chip chip--purple">' + esc(soort) + "</span>" : "") +
+      (tweede ? '<span class="chip chip--teal">' + esc(tweede) + "</span>" : "") +
+      "</span>" +
+      '<span class="instegel__voet">' + merk(i) +
+      '<span class="instegel__nieuw">' + icon("i-external", 13, 2) +
+      '<span class="visually-hidden">Opent in een nieuw tabblad</span></span></span>' +
+      "</a></li>";
   }
 
   function renderLijst() {
@@ -274,7 +239,7 @@
       document.getElementById("c-meer").innerHTML = "";
       return;
     }
-    host.innerHTML = getoond.map(rij).join("");
+    host.innerHTML = '<ul class="instegels">' + getoond.map(tegel).join("") + "</ul>";
 
     document.getElementById("c-meer").innerHTML = lijst.length > limiet
       ? '<button type="button" class="btn btn--block" id="c-meerknop">Toon volgende ' +
@@ -284,27 +249,6 @@
     if (meer) {
       meer.addEventListener("click", function () { limiet += STAP; render(); });
     }
-
-    $$("#c-lijst [data-rij]").forEach(function (k) {
-      k.addEventListener("click", function () {
-        var code = k.dataset.rij;
-        uitgeklapt[code] = !uitgeklapt[code];
-        gemarkeerd = uitgeklapt[code] ? code : null;
-        render();
-      });
-    });
-    $$("#c-lijst [data-kopieer]").forEach(function (k) {
-      k.addEventListener("click", function (e) {
-        e.stopPropagation();
-        var url = window.location.origin + window.location.pathname + "?i=" + k.dataset.kopieer;
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(url).then(function () {
-            toast("Link gekopieerd.");
-          }).catch(function () { toast(url); });
-        } else { toast(url); }
-      });
-    });
-    verversSelectie();
   }
 
   function render() {
@@ -315,10 +259,21 @@
   }
 
   /* ---------- Start ---------- */
-  uitUrl();
+  var vraagCode = uitUrl();
+
+  /* Oude links van de vorm ?i=L-0412 openden de lijst op dat instrument.
+     Nu heeft elk instrument een eigen pagina; stuur daarheen door. */
+  if (vraagCode) {
+    var doel = CAT.instrumenten.filter(function (i) { return i.code === vraagCode; })[0];
+    if (doel) {
+      window.location.replace(KOMPAS.basis + doel.pad);
+      return;
+    }
+  }
+
   var veld = document.getElementById("c-zoek");
   veld.value = zoekterm;
-  var zoek = function () { zoekterm = veld.value; limiet = STAP; gemarkeerd = null; render(); };
+  var zoek = function () { zoekterm = veld.value; limiet = STAP; render(); };
   veld.addEventListener("keydown", function (e) {
     if (e.key === "Enter") { e.preventDefault(); zoek(); }
   });
@@ -329,22 +284,8 @@
     zoekterm = "";
     veld.value = "";
     limiet = STAP;
-    gemarkeerd = null;
     render();
   });
 
-  /* Komt er een ?i= binnen, dan moet dat instrument ook zichtbaar zijn:
-     desnoods wordt de lijst verlengd tot het erbij staat. */
-  if (gemarkeerd) {
-    var alles = resultaten();
-    var plek = alles.map(function (i) { return i.code; }).indexOf(gemarkeerd);
-    if (plek >= limiet) { limiet = Math.ceil((plek + 1) / STAP) * STAP; }
-  }
-
   render();
-
-  if (gemarkeerd) {
-    var el = document.getElementById("i-" + gemarkeerd);
-    if (el) { el.scrollIntoView({ block: "center" }); }
-  }
 }());
